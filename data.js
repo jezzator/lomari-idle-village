@@ -220,7 +220,7 @@ window.DATA = (() => {
     tunnel:    { naam: 'Tunnelgang',        d: 'Dorukha', p: { steen: 3.5 }, k: { hout: 1500, steen: 120 }, w: 2 },
     kristgrot: { naam: 'Kristalgrot',       d: 'Dorukha', p: { kristal: .05 }, k: { hout: 900, steen: 500 }, w: 2 },
     kristader: { naam: 'Kristaladers',      d: 'Dorukha', p: { kristal: .4 }, k: { steen: 8000, kristal: 150, gereedschap: 300 }, w: 3 },
-    kelder:    { naam: 'Steenkelder',       d: 'Dorukha', o: { steen: 400, kristal: 40 }, k: { hout: 80, steen: 40 } },
+    kelder:    { naam: 'Mijnmagazijn',      d: 'Dorukha', o: { steen: 400, kristal: 40 }, k: { hout: 80, steen: 40 } },
     werkbank:  { naam: 'Werkbank',          d: 'Frikto', p: { gereedschap: .4 }, c: { hout: 1.2, steen: .3 }, k: { hout: 400, steen: 80 }, w: 1 },
     smidse:    { naam: 'Grote werkplaats',  d: 'Frikto', p: { gereedschap: 3.5 }, c: { hout: 8, steen: 2.5 }, k: { hout: 6000, steen: 1200, gereedschap: 100 }, w: 3 },
     slijperij: { naam: 'Slijperij',         d: 'Frikto', p: { kristal: .15 }, c: { steen: 3, gereedschap: .3 }, k: { hout: 3000, steen: 2000, gereedschap: 200 }, w: 2 },
