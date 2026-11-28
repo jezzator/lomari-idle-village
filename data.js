@@ -35,7 +35,9 @@ window.DATA = (() => {
     offlineUren: 8,
     novaPct: 0.05,
     hergroeiEnergie: 100000,     // Hergroei beschikbaar na zoveel energie (moment dat Veyra verschijnt)
-    verzamelSec: .5,            // één tik = 0,5 s productie hout + bladeren (minimaal tikMin van elk)
+    verzamelSec: .1,            // één tik = 0,1 s productie hout + bladeren (minimaal tikMin van elk): vooral in het begin een duwtje
+    tikDemp: 40,                // deel per tik = verzamelSec / (1 + gebouwen / tikDemp): begin een duwtje, later getemperd
+    mandX: .5,                  // een mand levert een halve tik op
     tikMin: 3,
     magieMax: 12,
     // Bouwtijd (deel B): een upgrade naar fase 2..5 duurt zo lang; één project tegelijk per district. Bouw blijft direct.
@@ -294,12 +296,12 @@ window.DATA = (() => {
     { id: 'stilwerk', cat: 'G', naam: 'Stille werkplaatsen',    tekst: 'Offline-opbrengst nog eens +20%',    k: { hout: 40000, steen: 8000, gereedschap: 500 }, eis: { u: ['nachtwak'], d: 'Frikto' }, fx: [{ t: 'offlineEff', plus: .2 }] },
     { id: 'wachters', cat: 'G', naam: 'Wakkere wachters',       tekst: 'Offline-limiet +4 uur',              k: { hout: 60000, bladeren: 30000, steen: 10000 }, eis: { u: ['langslaap'], tot: 150 }, fx: [{ t: 'offline', uren: 4 }] },
     { id: 'nachtmand',cat: 'G', naam: 'Nachtmanden',            tekst: 'Verzamelmanden blijven tikken terwijl je weg bent', k: { hout: 25000, lianen: 8000 }, eis: { u: ['manden'] }, fx: [{ t: 'nachtmanden' }] },
-    { id: 'handsch',  cat: 'F', naam: 'Stevige handschoenen',   tekst: 'Elke tik ×1,5',                    k: { hout: 200 }, eis: { tik: 25 }, fx: [{ t: 'tikX', x: 1.5 }] },
+    { id: 'handsch',  cat: 'F', naam: 'Stevige handschoenen',   tekst: 'Elke tik ×1,25',                   k: { hout: 200 }, eis: { tik: 25 }, fx: [{ t: 'tikX', x: 1.25 }] },
     { id: 'manden2',  cat: 'F', naam: 'Brede manden',           tekst: 'Een tik geeft ook lianen en voedsel', k: { hout: 1500, bladeren: 500 }, eis: { b: ['liaan', 5] }, fx: [{ t: 'tikRes', res: ['lianen', 'voedsel'] }] },
     { id: 'ritme',    cat: 'F', naam: 'Ritme van het werk',     tekst: 'Tik 10 keer binnen 3 seconden: de tiende tik geeft ×4', k: { bladeren: 3000, lianen: 500 }, eis: { tik: 100 }, fx: [{ t: 'ritme' }] },
     { id: 'steenh',   cat: 'F', naam: 'Steenhouwershand',       tekst: 'Een tik geeft ook steen',           k: { hout: 8000, steen: 1000 }, eis: { d: 'Dorukha' }, fx: [{ t: 'tikRes', res: ['steen'] }] },
-    { id: 'gedeeld',  cat: 'F', naam: 'Gedeelde arbeid',        tekst: '+3% per tik voor elke ingezette Lomari', k: { hout: 20000, bladeren: 5000 }, eis: { lom: 5 }, fx: [{ t: 'tikLomari', plus: .03 }] },
-    { id: 'oogst',    cat: 'F', naam: 'Langere oogst',          tekst: 'Een tik geeft twee keer zoveel productie', k: { hout: 50000, gereedschap: 2000 }, eis: { tik: 500 }, fx: [{ t: 'tikSec', sec: 1 }] },
+    { id: 'gedeeld',  cat: 'F', naam: 'Gedeelde arbeid',        tekst: '+1% per tik voor elke ingezette Lomari', k: { hout: 20000, bladeren: 5000 }, eis: { lom: 5 }, fx: [{ t: 'tikLomari', plus: .01 }] },
+    { id: 'oogst',    cat: 'F', naam: 'Langere oogst',          tekst: 'Een tik geeft twee keer zoveel productie', k: { hout: 50000, gereedschap: 2000 }, eis: { tik: 500 }, fx: [{ t: 'tikSec', sec: .2 }] },
     { id: 'snelmand', cat: 'F', naam: 'Snellere manden',        tekst: 'Verzamelmanden tikken elke 5 seconden in plaats van 10', k: { hout: 30000, lianen: 10000 }, eis: { u: ['manden'] }, fx: [{ t: 'mandSec', sec: 5 }] },
     { id: 'bron',     cat: 'D', naam: 'Zingende bron',          tekst: 'Flohara-energie ×1,5',             k: { bladeren: 2000, kristal: 100 }, eis: { b: ['zangplek', 10] }, fx: [{ t: 'prod', res: 'energie', x: 1.5 }] },
     { id: 'maaltijd', cat: 'E', naam: 'Gedeelde maaltijd',      tekst: 'Slaapnest: 3 bewoners in plaats van 2', k: { hout: 800, bladeren: 800 }, eis: { b: ['nest', 10] }, fx: [{ t: 'bed', b: 'nest', plus: 1 }] },

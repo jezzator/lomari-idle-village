@@ -465,7 +465,8 @@ window.ENGINE = (() => {
   function tikWaarde(S, m = mods(S), x = 1) {
     const R = rates(S, m), ingezet = Object.keys(S.lom || {}).filter(id => plek(S, id)).length, uit = {};
     const f = m.verzamel * m.tikX * (1 + m.tikLomari * ingezet) * x * (isNacht(S) ? BAL.nachtTik * m.nachtTik : 1);
-    for (const k of ['hout', 'bladeren', ...m.tikRes]) uit[k] = Math.max(BAL.tikMin, R.prod[k] * m.tikSec) * f;
+    const sec = m.tikSec / (1 + totaal(S) / BAL.tikDemp);   // hoe groter het dorp, hoe kleiner het deel dat een tik bijdraagt
+    for (const k of ['hout', 'bladeren', ...m.tikRes]) uit[k] = Math.max(BAL.tikMin, R.prod[k] * sec) * f;
     return uit;
   }
   function verzamel(S, keer = 1, x = 1, geenCap = false) {
@@ -481,7 +482,7 @@ window.ENGINE = (() => {
   function autoAan(S, id, m = mods(S)) { return !!m.auto[id] && !S.instel?.autoUit?.[id]; }
   function automatiseer(S, dt) {
     const m = mods(S), gedaan = [], a = id => autoAan(S, id, m);
-    if (a('verzamel')) { S.verzamelT += dt; while (S.verzamelT >= m.mandSec) { S.verzamelT -= m.mandSec; verzamel(S); } }
+    if (a('verzamel')) { S.verzamelT += dt; while (S.verzamelT >= m.mandSec) { S.verzamelT -= m.mandSec; verzamel(S, 1, BAL.mandX); } }
     if (a('wonen') && bedden(S, m) < banen(S) * (1 + (m.helpPer ? m.helpMax / m.helpPer : 0)) + 1) {
       for (const b of ['familie', 'nest']) if (S.open.includes(B[b].d) && koop(S, b)) { gedaan.push(b); break; }
     }
@@ -734,7 +735,7 @@ window.ENGINE = (() => {
     S.geb = []; S.gebT = 0;   // gebeurtenissen lossen zich op terwijl je weg bent; er komen geen nieuwe
     for (let i = 0; i < stappen; i++) { const mm = mods(S); mm.geenNacht = true; mm.geenCap = true; tick(S, eff / stappen, rend, mm); ev.push(...lomTick(S, eff / stappen, mm, true)); }
     S.klok = (S.klok || 0) + sec;
-    if (m.nachtmanden && autoAan(S, 'verzamel', m)) verzamel(S, Math.floor(eff / m.mandSec) * rend, 1, true);
+    if (m.nachtmanden && autoAan(S, 'verzamel', m)) verzamel(S, Math.floor(eff / m.mandSec) * rend, BAL.mandX, true);
     const winst = {}; RK.forEach(k => winst[k] = S.r[k] - voor[k]);
     return { sec, eff, winst, limiet, rend, vondsten: S.vondstTot - vondstVoor, ev };
   }
