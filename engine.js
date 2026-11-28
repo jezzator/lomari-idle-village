@@ -465,7 +465,7 @@ window.ENGINE = (() => {
   function tikWaarde(S, m = mods(S), x = 1) {
     const R = rates(S, m), ingezet = Object.keys(S.lom || {}).filter(id => plek(S, id)).length, uit = {};
     const f = m.verzamel * m.tikX * (1 + m.tikLomari * ingezet) * x * (isNacht(S) ? BAL.nachtTik * m.nachtTik : 1);
-    for (const k of ['hout', 'bladeren', ...m.tikRes]) uit[k] = Math.max(1, R.prod[k] * m.tikSec) * f;
+    for (const k of ['hout', 'bladeren', ...m.tikRes]) uit[k] = Math.max(BAL.tikMin, R.prod[k] * m.tikSec) * f;
     return uit;
   }
   function verzamel(S, keer = 1, x = 1, geenCap = false) {
