@@ -241,9 +241,11 @@ function eisVoortgang(e) {
   if (e?.u) for (const id of e.u) r.push([`eerst: ${D.U.find(x => x.id === id).naam}`, S.up[id] ? 1 : 0, 1]);
   return r.map(([t, nu, nodig]) => `<li class="${nu >= nodig ? 'ok' : ''}">${nu >= nodig ? '✓' : '○'} ${t}${nodig > 1 && nu < nodig ? ` · nu ${fmt(nu)}` : ''}</li>`).join('');
 }
+const CATICO = { A: '⚒', B: '⚖', C: '⚙', G: '☾', F: '✋', D: '✦', E: '❦' };
+function upIco(u) { const r = (u.fx || []).find(f => f.res)?.res; return `<span class="upi">${r && RES[r] ? ico(r) : `<b>${CATICO[u.cat] || '✦'}</b>`}</span>`; }
 function upgradeKaart(u) {
   const ok = E.eisOk(S, u.eis), c = E.upKost(S, u), nu = ok ? effectNu(u) : [];
-  return `<div class="up${ok ? '' : ' slot'}"><div><h3>${u.naam}</h3><p class="wat">${u.tekst}</p>
+  return `<div class="up${ok ? '' : ' slot'}">${upIco(u)}<div><h3>${u.naam}</h3><p class="wat">${u.tekst}</p>
     ${ok ? (nu.length ? `<p class="nu">Voor jou nu: ${nu.join('; ')}.</p>` : '') + `<p class="kost">${kost(c)}</p>`
          : `<ul class="eisl">${eisVoortgang(u.eis)}</ul>`}</div>
     ${ok ? `<button class="knop" data-up="${u.id}">Koop</button>` : ''}</div>`;
@@ -252,32 +254,34 @@ function paneelUpgrades() {
   let h = '<p class="intro">Een upgrade koop je één keer en werkt daarna altijd, tot een Hergroei. Bij elke upgrade die je kunt kopen staat wat hij nu voor jou verandert. Grijze upgrades laten zien wat er nog nodig is.</p>';
   for (const [c, naam] of Object.entries(D.CAT)) {
     const lijst = D.U.filter(u => u.cat === c && !S.up[u.id]), klaar = D.U.filter(u => u.cat === c && S.up[u.id]).length;
-    h += `<h2>${naam}</h2><p class="intro">${CAT_UITLEG[c]}</p>`;
+    h += `<h2 class="cat"><span>${CATICO[c]}</span>${naam}</h2><p class="intro">${CAT_UITLEG[c]}</p><div class="upgrid">`;
     if (c === 'D') {
       const max = E.mods(S).magieMax;
       h += S.open.includes('Voelari')
-        ? (S.magie < max ? `<div class="up"><div><h3>Flohara-resonantie ${D.ROMEIN[S.magie]}</h3><p class="wat">Alle productie ×1,25 (${S.magie} van ${max} gekocht). Elke volgende is duurder.</p><p class="kost">${kost(E.magieKost(S))}</p></div><button class="knop" data-magie="1">Koop</button></div>`
+        ? (S.magie < max ? `<div class="up"><span class="upi"><b>✦</b></span><div><h3>Flohara-resonantie ${D.ROMEIN[S.magie]}</h3><p class="wat">Alle productie ×1,25 (${S.magie} van ${max} gekocht). Elke volgende is duurder.</p><p class="kost">${kost(E.magieKost(S))}</p></div><button class="knop" data-magie="1">Koop</button></div>`
           : `<p class="intro">Alle ${max} resonanties gekocht.</p>`)
-        : `<div class="up slot"><div><h3>Flohara-resonantie</h3><p>Alle productie ×1,25, ${max} niveaus</p><p class="eis">Vereist: Voelari open</p></div></div>`;
+        : `<div class="up slot"><span class="upi"><b>✦</b></span><div><h3>Flohara-resonantie</h3><p>Alle productie ×1,25, ${max} niveaus</p><p class="eis">Vereist: Voelari open</p></div></div>`;
     }
     h += lijst.sort((a, b) => (E.eisOk(S, b.eis) - E.eisOk(S, a.eis)) || (E.kan(S, E.upKost(S, b)) - E.kan(S, E.upKost(S, a)))).map(upgradeKaart).join('');
-    if (klaar) h += `<p class="gekocht">✓ Gekocht: ${D.U.filter(u => u.cat === c && S.up[u.id]).map(u => `${u.naam} (${u.tekst})`).join(' · ')}</p>`;
+    h += '</div>';
+    if (klaar) h += `<details class="gekocht"><summary>✓ ${klaar} gekocht</summary>${D.U.filter(u => u.cat === c && S.up[u.id]).map(u => `<span class="stempel">${u.naam} <small>${u.tekst}</small></span>`).join('')}</details>`;
   }
   const stapT = String(D.AMB.stap).replace('.', ',');
-  h += `<h2>Woudkennis</h2><p class="intro">Vier ladders zonder einde, betaald met Flohara-energie. Elke trede is tien keer zo duur. Bij Hergroei begin je weer bij 0.</p>`;
-  if (!E.kennisOpen(S)) h += `<div class="up slot"><div><h3>Woudkennis</h3><p>Productie, opslag, verzamelen en bouwtijd</p><p class="eis">Vereist: Voelari open</p></div></div>`;
+  h += `<h2 class="cat"><span>❧</span>Woudkennis</h2><p class="intro">Vier ladders zonder einde, betaald met Flohara-energie. Elke trede is tien keer zo duur. Bij Hergroei begin je weer bij 0.</p>`;
+  h += '<div class="upgrid">';
+  if (!E.kennisOpen(S)) h += `<div class="up slot"><span class="upi"><b>❧</b></span><div><h3>Woudkennis</h3><p>Productie, opslag, verzamelen en bouwtijd</p><p class="eis">Vereist: Voelari open</p></div></div>`;
   else for (const [k, x] of Object.entries(D.KENNIS)) { const t = S.kennis?.[k] || 0;
-    h += `<div class="up"><div><h3>${x.naam} ${t + 1}</h3><p class="wat">${x.tekst} (nu ${t} ${t === 1 ? 'trede' : 'treden'})</p><p class="kost">${kost({ energie: E.kennisKost(S, k) })}</p></div><button class="knop" data-kennis="${k}"${E.kan(S, { energie: E.kennisKost(S, k) }) ? '' : ' disabled'}>Koop</button></div>`; }
-  h += `<h2>Ambachten</h2><p class="intro">Per grondstof een ladder. Elke trede maakt die grondstof ×${stapT}. Je betaalt vooral in de grondstof zelf; dure treden passen alleen in een grote opslag. Bij Hergroei begin je weer bij 0.</p>`;
+    h += `<div class="up"><span class="upi"><b>❧</b></span><div><h3>${x.naam} ${t + 1}</h3><p class="wat">${x.tekst} (nu ${t} ${t === 1 ? 'trede' : 'treden'})</p><p class="kost">${kost({ energie: E.kennisKost(S, k) })}</p></div><button class="knop" data-kennis="${k}"${E.kan(S, { energie: E.kennisKost(S, k) }) ? '' : ' disabled'}>Koop</button></div>`; }
+  h += `</div><h2 class="cat"><span>⚒</span>Ambachten</h2><p class="intro">Per grondstof een ladder. Elke trede maakt die grondstof ×${stapT}. Je betaalt vooral in de grondstof zelf; dure treden passen alleen in een grote opslag. Bij Hergroei begin je weer bij 0.</p><div class="upgrid">`;
   for (const k of E.RK) {
     if (RES[k].zeldzaam && !S.open.includes(RES[k].zeldzaam)) continue;
     const a = D.AMBACHT[k], t = E.ambTrede(S, k), max = E.ambMax(k), x = (D.AMB.stap ** t).toFixed(2).replace('.', ',');
-    if (t >= max) { h += `<p class="gekocht">✓ ${a.naam}: alle ${max} treden (${RES[k].naam} ×${x})</p>`; continue; }
+    if (t >= max) { h += `<div class="up heb"><span class="upi">${ico(k)}</span><div><h3>✓ ${a.naam}</h3><p class="wat">Alle ${max} treden (${RES[k].naam} ×${x})</p></div></div>`; continue; }
     h += E.ambOpen(S, k)
-      ? `<div class="up"><div><h3>${a.naam} ${D.ROMEIN[t]}</h3><p class="wat">${RES[k].naam} ×${stapT} (${t} van ${max} treden, nu ×${x})</p><p class="kost">${kost(E.ambKost(S, k))}</p></div><button class="knop" data-amb="${k}">Koop</button></div>`
-      : `<div class="up slot"><div><h3>${a.naam}</h3><p>${RES[k].naam} ×${stapT} per trede, ${max} treden</p><p class="eis">Vereist: ${a.open} × ${B[a.b].naam}</p></div></div>`;
+      ? `<div class="up"><span class="upi">${ico(k)}</span><div><h3>${a.naam} ${D.ROMEIN[t]}</h3><p class="wat">${RES[k].naam} ×${stapT} (${t} van ${max} treden, nu ×${x})</p><p class="kost">${kost(E.ambKost(S, k))}</p></div><button class="knop" data-amb="${k}">Koop</button></div>`
+      : `<div class="up slot"><span class="upi">${ico(k)}</span><div><h3>${a.naam}</h3><p>${RES[k].naam} ×${stapT} per trede, ${max} treden</p><p class="eis">Vereist: ${a.open} × ${B[a.b].naam}</p></div></div>`;
   }
-  return h;
+  return h + '</div>';
 }
 function boomHTML(id) {
   const l = S.lom[id], p = E.punten(S, id), heb = l.boom || [];
@@ -331,11 +335,11 @@ function paneelLomari() {
     <p class="nb">${Object.values(D.TOCHT).map(T => `${T.naam}: ${duur(T.sec)}, ${Math.round(T.reliek * 100)}% kans op een reliek`).join(' · ')}</p></div>`;
   h += '<div class="lmgrid">' + LM.L.map(def => {
     const l = S.lom[def.id];
-    if (!l) return `<div class="lm slot"><img src="portret/${def.id}.jpg" alt=""><div><h3>${def.naam}</h3><p class="spec">${def.spec} · thuis in ${def.d}</p><p class="eis">Ontmoet je bij: ${esc(E.eisLomTekst(def.eis))}</p></div></div>`;
+    if (!l) return `<div class="lm slot" style="--dk:${DKLEUR[def.d]}"><img src="portret/${def.id}.jpg" alt=""><div><h3>${def.naam}</h3><p class="spec">${def.spec} · thuis in ${def.d}</p><p class="eis">Ontmoet je bij: ${esc(E.eisLomTekst(def.eis))}</p></div></div>`;
     const p = E.plek(S, def.id), sterk = !p ? null : (def.overal || p === def.d ? 100 : 40);
     const status = l.tocht ? `op ${D.TOCHT[l.tocht.soort].naam.toLowerCase()}, terug over <span data-tocht="${def.id}">${duur(l.tocht.over)}</span>` : l.reis > 0 ? `onderweg naar ${l.d}, nog <span data-reis="${def.id}">${duur(l.reis)}</span>` : !l.d ? 'vrij in het dorp: gave werkt niet' : `ingezet in ${l.d}: gave werkt voor ${sterk}%`;
     const opts = ['', ...S.open].map(d => `<option value="${d}" ${(l.d || '') === d ? 'selected' : ''}>${d || 'Vrij'}</option>`).join('');
-    return `<div class="lm${l.d && !l.reis ? ' actief' : ''}"><img src="portret/${def.id}.jpg" alt="${def.naam}"${GROOT.has(def.id) ? ` data-groot="${def.id}" class="tikbaar" title="Bekijk ${def.naam}"` : ''}><div>
+    return `<div class="lm${l.d && !l.reis ? ' actief' : ''}" style="--dk:${DKLEUR[def.d]}"><img src="portret/${def.id}.jpg" alt="${def.naam}"${GROOT.has(def.id) ? ` data-groot="${def.id}" class="tikbaar" title="Bekijk ${def.naam}"` : ''}><div>
       <h3>${def.naam} <span class="n">Band ${l.band}</span></h3><p class="spec">${def.spec} · thuis in ${def.d}</p>
       <p class="pers">${def.pers}. ${def.gave}</p>
       <p class="gave"><b>Gave:</b> ${def.pasTekst(l.band)}</p>
@@ -343,7 +347,7 @@ function paneelLomari() {
       <div class="bar" title="Band ${l.band + 1}"><i style="width:${l.band >= LM.CFG.bandTop ? 100 : Math.min(100, l.xp / E.xpNodig(l.band) * 100)}%"></i></div>
       ${l.tocht ? '' : `<label class="wl">Inzet <select data-wijs="${def.id}">${opts}</select></label>`}${tochtHTML(def.id, m)}${actHTML(def.id)}${boomHTML(def.id)}</div></div>`;
   }).join('') + '</div>';
-  h += `<h2>Verbanden</h2><p class="intro">Een Verband werkt als alle leden in hetzelfde district staan, of in districten die verbonden zijn. Elke Touwbrug legt een nieuwe verbinding.</p>`;
+  h += `<h2 class="cat"><span>❦</span>Verbanden</h2><p class="intro">Een Verband werkt als alle leden in hetzelfde district staan, of in districten die verbonden zijn. Elke Touwbrug legt een nieuwe verbinding.</p>`;
   h += LM.V.map(v => {
     const act = m.verbanden.includes(v.id), heb = v.leden.every(id => S.lom[id]);
     return `<div class="vb${act ? ' aan' : ''}${v.b ? ' later' : ''}"><span class="vbl">${v.leden.map(id => `<img src="portret/${id}.jpg" alt="${E.lomDef(id).naam}" class="${S.lom[id] ? '' : 'grijs'}">`).join('')}</span>
@@ -414,7 +418,7 @@ function paneelStam() {
     <p>Begin het dorp opnieuw. Je houdt je Nova, de Sterrenstam en je prestaties. Gebouwen, voorraad, upgrades en de districten na de eerste drie beginnen opnieuw.</p>
     ${klaar ? `<p class="groot">Hergroei levert nu <b id="wacht">${wacht}</b> Nova op</p>${E.mods(S).veyra ? `<p>Veyra: deze ronde ${(wacht / Math.max(.1, (Date.now() - S.rondeStart) / 3600)).toFixed(2).replace('.', ',')} Nova per uur. Zolang dit stijgt, loont doorspelen.</p>` : ''}<button class="knop" id="hergroei">Hergroei</button>`
       : `<p>Beschikbaar na ${fmt(BAL.hergroeiEnergie)} Flohara-energie in deze ronde.</p><div class="bar"><i id="ebar" style="width:${Math.min(100, S.energieTot / BAL.hergroeiEnergie * 100)}%"></i></div><small class="nb" id="etekst">${fmt(S.energieTot)} van ${fmt(BAL.hergroeiEnergie)}</small>`}
-    <p class="nb" id="nwaarde">${novaRegel()}</p>${novaUitleg()}</div>${beproefHTML(klaar)}${jaarHTML()}<h2>De Sterrenstam</h2><p class="intro">Nova: ${S.nova} verdiend, ${vrij} vrij om uit te geven. Uitgeven verlaagt je bonus van +${Math.round(S.nova * BAL.novaPct * 100)}% niet.</p>`;
+    <p class="nb" id="nwaarde">${novaRegel()}</p>${novaUitleg()}</div>${beproefHTML(klaar)}${jaarHTML()}<h2 class="cat"><span>✦</span>De Sterrenstam</h2><p class="intro">Nova: ${S.nova} verdiend, ${vrij} vrij om uit te geven. Uitgeven verlaagt je bonus van +${Math.round(S.nova * BAL.novaPct * 100)}% niet.</p>`;
   const takken = [...new Set(D.STAR.map(s => s.tak))];
   for (const t of takken) {
     h += `<h3 class="tak">${t}</h3>` + D.STAR.filter(s => s.tak === t).map(s => {
@@ -452,8 +456,8 @@ function weekHTML() {
 }
 function paneelPrest() {
   const n = E.achAantal(S);
-  return doelHTML() + `<h2 style="margin:6px 0">Prestaties</h2><p class="intro">${n} van ${D.ACH.length} behaald. Elke prestatie geeft +1% op alle productie.</p>` +
-    D.ACH.map(a => `<div class="ach${S.ach[a.id] ? ' heb' : ''}"><span>${S.ach[a.id] ? '✓' : ''}</span>${a.verborgen && !S.ach[a.id] ? '<i>Verborgen prestatie</i>' : a.naam}</div>`).join('');
+  return doelHTML() + `<h2 class="cat"><span>✪</span>Prestaties</h2><p class="intro">${n} van ${D.ACH.length} behaald. Elke prestatie geeft +1% op alle productie.</p><div class="bar"><i style="width:${n / D.ACH.length * 100}%"></i></div><div class="achgrid">` +
+    D.ACH.map(a => `<div class="ach${S.ach[a.id] ? ' heb' : ''}"><span>${S.ach[a.id] ? '✓' : a.verborgen ? '?' : ''}</span>${a.verborgen && !S.ach[a.id] ? '<i>Verborgen prestatie</i>' : a.naam}</div>`).join('') + '</div>';
 }
 function paneelInstel() {
   const m = E.mods(S);
@@ -486,6 +490,7 @@ function render() {
   sig = maakSig();
   $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   $('#ladetitel').textContent = tab === 'dorp' ? '' : TITEL[tab];
+  $('#lade').dataset.tab = tab;
   hotspots();
   const scroll = $('#paneel').scrollTop, oud = anker && $('#paneel').querySelector(anker), y0 = oud?.getBoundingClientRect().top;
   $('#paneel').innerHTML = { dorp: paneelDorp, lomari: paneelLomari, upgrades: paneelUpgrades, stam: paneelStam, prest: paneelPrest, instel: paneelInstel }[tab]();

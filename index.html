@@ -242,6 +242,71 @@ main#hoofd{display:block;max-width:none;padding:0;margin:0}
 .runen{margin-top:6px;font-size:14px}.runen .upl{display:block;width:100%;margin-top:4px}.runen .upl .kost{display:inline-flex;margin-left:4px}.runen .upl:disabled{opacity:.55;cursor:default}
 @media(max-width:520px){.gebt{font-size:11px;padding:2px 6px 2px 4px}#dag{font-size:12px}#gaven{padding:0 10px;font-size:13px;margin-left:0}}
 @media(prefers-reduced-motion:reduce){.gebt{animation:none}.plaat::after{transition:none}}
+
+/* ---- Vormgeving v2: hout, perkament, nacht in de Sterrenstam ---- */
+:root{--hout:#3b2a1a;--hout2:#24180f;--perkrand:#c9a96a}
+#tabs{background:linear-gradient(#2e2114,#1d150c);border-top:2px solid #8a6a3a;box-shadow:0 -1px 0 #e9a93b55,0 -10px 24px #0008;gap:2px;padding-top:6px}
+#tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:52px;padding:4px 12px;border-radius:12px;border:0;background:transparent;color:#cdbf9f;font:700 13px "Alegreya Sans"}
+#tabs .ti{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#tabs button[aria-selected=true]{background:radial-gradient(ellipse at 50% 0%,#e9a93b40,transparent 70%),#3b2a1a;color:var(--goud);box-shadow:inset 0 -2px 0 var(--goud)}
+#tabs button[aria-selected=true] .ti{filter:drop-shadow(0 0 4px #e9a93b99)}
+@media(max-width:600px){#tabs{padding-left:4px;padding-right:4px}#tabs button{flex:1 1 0;min-width:0;padding:4px 1px;font-size:11px;letter-spacing:-.1px}#upn,.bdg{right:4px;top:-2px}}
+.lade{background:radial-gradient(circle at 20% 10%,#fbf1d9 0,transparent 45%),radial-gradient(circle at 85% 70%,#f6e6c2 0,transparent 50%) #efe0bd;border:2px solid #6b4c2a;box-shadow:inset 0 0 0 4px #f2e4c4,inset 0 0 0 5px var(--perkrand),inset 0 0 40px #b08a4a33,-8px 0 30px #000a}
+.lade #paneel{background:transparent}
+.ladekop{margin:6px 6px 0;padding:6px 6px 6px 12px;border-radius:10px;background:linear-gradient(#3b2a1a,#2a1d11);color:var(--goud);font:700 19px Alegreya,Georgia,serif;letter-spacing:.3px;box-shadow:inset 0 1px 0 #ffffff1a,0 2px 6px #0005}
+.lade[data-tab=dorp] .ladekop{background:none;box-shadow:none}
+#dicht{background:#f2e4c4;color:var(--inkt)}
+#paneel h2{position:relative;padding-bottom:6px;color:#3a2a18}
+#paneel h2::after{content:"";position:absolute;left:0;bottom:0;width:min(220px,70%);height:2px;background:linear-gradient(90deg,var(--perkrand),transparent)}
+#paneel h2.cat{display:flex;align-items:center;gap:8px;margin-top:20px}
+#paneel h2.cat>span{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:linear-gradient(#4a3520,#2e2114);color:var(--goud);font-size:16px;box-shadow:0 0 0 2px var(--perkrand)}
+.kaart{background:#fbf3e1;border:1px solid #dcc596;box-shadow:0 2px 6px #6b4c2a22,inset 0 0 0 3px #fbf3e1,inset 0 0 0 4px #ead8b0;padding:14px}
+.kaart h2::after{display:none}
+.upgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;margin:6px 0 4px}
+.upgrid .up{grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;gap:4px 10px;padding:10px;border:1px solid #dcc596;border-radius:12px;background:#fbf3e1;box-shadow:0 1px 3px #6b4c2a22;transition:box-shadow .3s,border-color .3s}
+.upgrid .up>div{grid-column:2}
+.upgrid .up>.knop{grid-column:1/3;align-self:end;width:100%;margin-top:4px}
+.upgrid .up>.intro{grid-column:1/3}
+.upi{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff7e3,#e6d3aa);box-shadow:0 0 0 2px #c9a96a,0 2px 4px #0003;color:#6b4c2a;font-size:18px}
+.upi .ri{width:22px;height:22px;margin:0}
+.upgrid .up:has(.knop:not(:disabled)){border-color:var(--goud);box-shadow:0 0 0 1px var(--goud),0 0 14px #e9a93b66;background:#fff6df}
+.upgrid .up:has(.knop:not(:disabled)) .upi{box-shadow:0 0 0 2px var(--goud),0 0 10px #e9a93b99}
+.upgrid .up.slot{opacity:1;background:#ece0c4;border-style:dashed;filter:saturate(.4)}
+.upgrid .up.slot h3{color:#6e5d45}
+.upgrid .up.heb{background:#e3ecd6;border-color:#9bb57e}
+details.gekocht{background:transparent;padding:0;margin:4px 0 8px}
+details.gekocht summary{cursor:pointer;display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:16px;background:#e3ecd6;color:#2c4320;font-weight:700;font-size:13.5px}
+.stempel{display:inline-block;margin:6px 6px 0 0;padding:3px 9px;border:2px solid #5c7d44;border-radius:6px;color:#2c4320;font-size:13px;transform:rotate(-1deg);background:#f1f6e8}.stempel small{color:#5c7d44}
+.lmgrid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.lm{position:relative;grid-template-columns:88px minmax(0,1fr);border:1px solid #dcc596;border-top:5px solid var(--dk,#c9a96a);box-shadow:0 2px 6px #6b4c2a22;padding:12px}
+.lm.actief{border-color:#dcc596;border-top-color:var(--dk);box-shadow:0 0 0 2px #3d5a2c55,0 2px 6px #6b4c2a22}
+.lm img{width:88px;height:88px;border:3px solid var(--dk,#e6d3aa);box-shadow:0 0 0 3px #fbf3e1,0 3px 8px #0004}
+.lm.slot{opacity:1;background:#ece0c4}
+.lm.slot img{filter:brightness(0) opacity(.45);border-color:#a89878}
+.lm.slot h3{color:#6e5d45}
+.lm .spec{color:var(--dk,#7b4f9e);font-weight:700}
+@media(max-width:520px){.lm{grid-template-columns:68px minmax(0,1fr)}.lm img{width:68px;height:68px}}
+.vb{padding:10px;border:1px solid #dcc596;border-radius:12px;background:#fbf3e1;margin-top:6px}.vb.aan{border-color:#3d5a2c;background:#eef3e4}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.achgrid .ach{border:1px solid #dcc596;border-radius:10px;padding:8px;background:#ece0c4;font-size:14px}
+.achgrid .ach.heb{background:#fbf3e1;border-color:var(--goud);box-shadow:0 0 8px #e9a93b44}
+.achgrid .ach span{background:#d9c59c;border-color:#c9a96a}.achgrid .ach.heb span{background:linear-gradient(#e9a93b,#b97d1f);border-color:#8a5a12}
+.lade[data-tab=stam]{--inkt:#efe8ff;--mute:#aaa6cf;--perkrand:#8f7fd0;color:#efe8ff;border-color:#2a2c5a;background:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 72% 8%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 40% 30%,#dcd4ff 50%,transparent 51%),radial-gradient(1px 1px at 88% 42%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 22% 64%,#cfc6ff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 60% 78%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 8% 90%,#fff 50%,transparent 51%),radial-gradient(ellipse at 50% 0%,#3a2f7a 0,transparent 70%) #121735;background-size:220px 260px,220px 260px,220px 260px,220px 260px,220px 260px,220px 260px,220px 260px,100% 100%;box-shadow:inset 0 0 0 4px #121735,inset 0 0 0 5px #4a3f8f,-8px 0 30px #000a}
+.lade[data-tab=stam] .ladekop{background:linear-gradient(#2a2560,#1a1840);color:#d9c8ff}
+.lade[data-tab=stam] #dicht{background:#2a2560;color:#efe8ff}
+.lade[data-tab=stam] #paneel h2{color:#e7dcff}
+.lade[data-tab=stam] #paneel h2.cat>span{background:#2a2560;color:#ffe9a8;box-shadow:0 0 0 2px #8f7fd0,0 0 10px #8f7fd088}
+.lade[data-tab=stam] .kaart{background:#1c2250d9;border-color:#3d3a7a;box-shadow:0 2px 10px #0006}
+.lade[data-tab=stam] .kaart.hg{border:2px solid #c9a6ea;box-shadow:0 0 16px #c9a6ea44}
+.lade[data-tab=stam] .tak{color:#ffe9a8}
+.lade[data-tab=stam] .up{border-top-color:#3d3a7a}.lade[data-tab=stam] .up.heb h3{color:#a8e08a}
+.lade[data-tab=stam] td,.lade[data-tab=stam] th{border-top-color:#3d3a7a}
+.lade[data-tab=stam] .bar{background:#2a2c5a}.lade[data-tab=stam] .bar i{background:linear-gradient(90deg,#8a5fb0,#ffe9a8)}
+.lade[data-tab=stam] .knop{background:#6b4fb0}.lade[data-tab=stam] .knop:disabled{background:#3a3a66;color:#9a96c0}
+.lade[data-tab=stam] .fase{background:#1c2250;border-color:#5a52a0}
+.lade[data-tab=stam] select,.lade[data-tab=stam] .n{background:#2a2c5a;color:#efe8ff;border-color:#4a3f8f}
+.lade[data-tab=stam] b{color:#fff}.lade[data-tab=stam] summary,.lade[data-tab=stam] a{color:#d9c8ff}
+@media(prefers-reduced-motion:reduce){.upgrid .up{transition:none}}
 </style></head><body>
 <header class="top">
   <div class="kop"><h1>Lomari: Idle Village</h1><span id="nova"></span></div>
@@ -257,12 +322,12 @@ main#hoofd{display:block;max-width:none;padding:0;margin:0}
     <div id="paneel"></div>
   </aside>
   <nav id="tabs" role="tablist">
-    <button data-tab="dorp" aria-selected="true">Dorp</button>
-    <button data-tab="lomari" aria-selected="false">Lomari<span id="lmn" class="bdg"></span></button>
-    <button data-tab="upgrades" aria-selected="false">Upgrades<span id="upn"></span></button>
-    <button data-tab="stam" aria-selected="false">Sterrenstam</button>
-    <button data-tab="prest" aria-selected="false">Doelen<span id="dln" class="bdg"></span></button>
-    <button data-tab="instel" aria-selected="false">Instellingen</button>
+    <button data-tab="dorp" aria-selected="true"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-3 0-5 2.2-5 4.8 0 .6.1 1.1.3 1.6A3.6 3.6 0 0 0 5 12.8C5 15 6.8 16.6 9 16.6h1.5V21h3v-4.4H15c2.2 0 4-1.6 4-3.8a3.6 3.6 0 0 0-2.3-3.4c.2-.5.3-1 .3-1.6C17 5.2 15 3 12 3z"/></svg>Dorp</button>
+    <button data-tab="lomari" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l2.5 5M17 4l-2.5 5"/><circle cx="12" cy="13" r="5"/><path d="M10 13h.01M14 13h.01M7 21c1.5-1.5 3-2 5-2s3.5.5 5 2"/></svg>Lomari<span id="lmn" class="bdg"></span></button>
+    <button data-tab="upgrades" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M12 16V9M9 12l3-3 3 3"/></svg>Upgrades<span id="upn"></span></button>
+    <button data-tab="stam" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.2 5.7.5-4.3 3.8 1.3 5.5L12 15.1 7 18l1.3-5.5L4 8.7l5.7-.5z"/></svg>Sterrenstam</button>
+    <button data-tab="prest" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M9 13.5L7.5 21l4.5-2.5 4.5 2.5-1.5-7.5"/></svg>Doelen<span id="dln" class="bdg"></span></button>
+    <button data-tab="instel" aria-selected="false"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Instellingen</button>
   </nav>
 </main>
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><div><h2 id="dt"></h2><div id="db"></div><div class="rij"><button class="knop" id="dja">Verder</button><button class="knop" id="dnee" hidden style="background:#cbb991;color:#2b2116">Annuleer</button></div></div></div>
