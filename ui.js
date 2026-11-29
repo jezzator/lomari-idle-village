@@ -147,51 +147,49 @@ function paneelDorp() {
     if (db) h += `<img class="dbeeld tikbaar" src="${db}" alt="${d}: alle gebouwen samen" data-dbeeld="${d}" title="Bekijk ${d}">`;
     if (D.GEBIEDEN[d]) h += `<p class="uitleg"><b>Gebied:</b> blijft open na elke Hergroei. ${D.GEBIEDEN[d].bonus}</p>`;
     const hierGeb = S.geb.filter(g => g.d === d);
-    if (hierGeb.length) h += hierGeb.map(g => `<div class="gebk"><span>${GEBICO[g.id]}</span><div><b>${gebTekst(g)}</b><br><small>${D.GEB[g.id].tekst}. Nog <span data-gebover="${g.k}"></span>. Elke tik helpt ${BAL.helpSec} seconden.</small></div><button class="knop klein" data-help="${g.k}">Help</button></div>`).join('');
+    if (hierGeb.length) h += hierGeb.map(g => `<div class="gebk"><span>${GEBICO[g.id]}</span><div><b>${gebTekst(g)}</b><br><small>Nog <span data-gebover="${g.k}"></span></small></div><button class="knop klein" data-help="${g.k}">Help</button></div>`).join('');
     h += `<div class="dinfo">${S.lom.sora ? `<span>Tevredenheid <b>${Math.round(E.tevredenheid(S, d))}%</b></span>` : ''}
-      ${hier.length > 2 ? `<span>Drukte: ${hier.length} Lomari in één district kan de tevredenheid verlagen</span>` : ''}
+      ${hier.length > 2 ? `<span>Drukte: ${hier.length} Lomari</span>` : ''}
       ${(() => { const t = districtOpbrengst(d); const r = Object.entries(t).filter(([, v]) => v > 0); return r.length ? `<span><b>Maakt nu:</b> ${r.map(([k, v]) => `${ico(k)}${fmtR(v)} ${RES[k].naam.toLowerCase()}/s`).join(' · ')}</span>` : ''; })()}
-      <span>Verbonden met: ${vb.length ? vb.join(', ') : 'nog niets'}</span>
-      <span>Lomari hier: ${hier.length ? hier.map(id => E.lomDef(id).naam).join(', ') : 'geen'}${thuis.length ? ` · thuis: ${thuis.join(', ')}` : ''}</span></div>`;
+      ${vb.length ? `<span>Verbonden met: ${vb.join(', ')}</span>` : ''}
+      ${hier.length ? `<span>Lomari hier: ${hier.map(id => E.lomDef(id).naam).join(', ')}</span>` : ''}</div>`;
   }
   if (!open) return h + `<div class="kaart"><h3>${d} openen</h3><p class="kost">${kost(x.open)}</p><button class="knop" data-open="${d}">Open ${d}</button></div>`;
-  h += `<p class="uitleg">Een gebouw wordt op twee manieren sterker. <b>Bouw</b> geeft je een extra exemplaar. <b>Upgrade</b> brengt het gebouw naar een hogere fase (1 tot 5): dat kan bij 10, 25, 50 en 100 exemplaren, en verdubbelt dan de productie van al je exemplaren.</p>`;
   h += `<div class="modi" role="group" aria-label="Aantal kopen">${[1, 10, 'max'].map(v => `<button data-modus="${v}" class="${modus === v ? 'aan' : ''}">${v === 'max' ? 'Max' : '×' + v}</button>`).join('')}</div>`;
   for (const b of E.BK.filter(b => B[b].d === d)) {
     const y = B[b], f = S.fase[b], n = S.n[b], ps = E.perStuk(S, b, m);
     const rs = (obj, x = 1) => Object.entries(obj).map(([k, v]) => `${fmtR(v * x)} ${RES[k].naam.toLowerCase()}`).join(' + ');
     let wat = '';
     if (y.p) {
-      wat = n ? `<b>Nu:</b> ${n} ${n > 1 ? 'stuks maken' : 'stuk maakt'} samen ${rs(ps, n)}/s · <b>+1 stuk:</b> +${rs(ps)}/s`
-              : `<b>Eén stuk maakt</b> ${rs(ps)}/s`;
-      if (y.c) wat += ` · verbruikt ${Object.entries(y.c).map(([k, v]) => `${fmtR(v * BAL.productieSchaal * 2 ** (f - 1) * m.ketenIn)} ${RES[k].naam.toLowerCase()}`).join(' + ')} per stuk`;
+      wat = n ? `<b>${rs(ps, n)}/s</b> · +1: +${rs(ps)}/s` : `+1: +${rs(ps)}/s`;
+      if (y.c) wat += ` · −${Object.entries(y.c).map(([k, v]) => `${fmtR(v * BAL.productieSchaal * 2 ** (f - 1) * m.ketenIn)} ${RES[k].naam.toLowerCase()}`).join(' + ')}/stuk`;
     }
     else if (y.o) {
       const nu = Object.keys(y.o).map(k => [k, E.cap(S, k)]); S.n[b]++; const na = Object.keys(y.o).map(k => E.cap(S, k)); S.n[b]--;
-      wat = `<b>Opslag nu:</b> ${nu.map(([k, c]) => `${fmt(c)} ${RES[k].naam.toLowerCase()} (${Math.round(S.r[k] / c * 100)}% vol)`).join(' · ')} · <b>+1 stuk:</b> ${nu.map(([k, c], i) => `+${fmt(na[i] - c)} ${RES[k].naam.toLowerCase()}`).join(' · ')}`;
+      wat = `<b>Opslag ${nu.map(([k, c]) => `${fmt(c)} ${RES[k].naam.toLowerCase()}`).join(' · ')}</b> · +1: ${nu.map(([k, c], i) => `+${fmt(na[i] - c)} ${RES[k].naam.toLowerCase()}`).join(' · ')}`;
     }
-    else if (y.bed) wat = `<b>+${String(+((y.bed + (m.bed[b] || 0)) * (1 + BAL.faseBed * (f - 1)) * m.bedX).toFixed(1)).replace(".", ",")} bewoners</b> per stuk. Elk gebouw dat iets maakt heeft werkers nodig.`;
-    else if (y.uitkijk) { const t = Math.min(n, D.RIKI.uitkijkMax); wat = `<b>+${String(+(D.RIKI.uitkijk * 100).toFixed(1)).replace('.', ',')}% kans op een verborgen plek</b> per platform (elke 10 minuten), tot ${D.RIKI.uitkijkMax} platforms. Nu +${String(+(D.RIKI.uitkijk * 100 * t).toFixed(1)).replace('.', ',')}%.`; }
-    else if (y.hangpad) wat = `<b>−${Math.round(D.RIKI.hangpad * 100)}% reistijd</b> per hangpad voor Lomari tussen districten, tot −${Math.round(D.RIKI.hangpadMax * 100)}%. Nu −${Math.round(Math.min(D.RIKI.hangpadMax, D.RIKI.hangpad * n) * 100)}%.`;
-    else if (y.brug) wat = `<b>+${Math.round(m.brug * 100)}% op alle productie</b> per brug, en elke brug verbindt twee districten.`;
-    else if (y.bron) wat = n ? `<b>Fase ${f} van 5:</b> +${5 * f}% op alle productie. Na elke Hergroei blijft de bron staan en groeit hij een fase.` : '<b>+5% op alle productie per fase.</b> Je bouwt er maar één. Hij blijft na elke Hergroei staan en groeit dan een fase.';
-    if (y.w) wat += ` · ${y.w} ${y.w > 1 ? 'werkers' : 'werker'} per stuk`;
+    else if (y.bed) wat = `<b>+${String(+((y.bed + (m.bed[b] || 0)) * (1 + BAL.faseBed * (f - 1)) * m.bedX).toFixed(1)).replace(".", ",")} bewoners</b> per stuk`;
+    else if (y.uitkijk) { const t = Math.min(n, D.RIKI.uitkijkMax); wat = `<b>Nu +${String(+(D.RIKI.uitkijk * 100 * t).toFixed(1)).replace('.', ',')}% kans op een verborgen plek</b> · +1: +${String(+(D.RIKI.uitkijk * 100).toFixed(1)).replace('.', ',')}% (max ${D.RIKI.uitkijkMax})`; }
+    else if (y.hangpad) wat = `<b>Nu −${Math.round(Math.min(D.RIKI.hangpadMax, D.RIKI.hangpad * n) * 100)}% reistijd</b> · +1: −${Math.round(D.RIKI.hangpad * 100)}% (max −${Math.round(D.RIKI.hangpadMax * 100)}%)`;
+    else if (y.brug) wat = `<b>+${Math.round(m.brug * 100)}% alle productie</b> per brug · verbindt twee districten`;
+    else if (y.bron) wat = n ? `<b>Nu +${5 * f}% alle productie</b> · groeit een fase per Hergroei` : '<b>+5% alle productie per fase</b> · blijft na Hergroei';
+    if (y.w) wat += ` · ${y.w} ${y.w > 1 ? 'werkers' : 'werker'}`;
     let fz = y.bron && n && f >= 5 ? bronwerkHTML() : '';
     const fb = y.p || y.bed;
     if (fb && f < BAL.faseMax) {
       const dr = E.faseDrempel(S, b), naar = ART.beeld?.(b) ? `<span class="fz">${gebouwIco(b, f)}<span>→ ${f + 1}</span></span>` : `<span class="fz">${gebouwSvg(b, f)}<span>→</span>${gebouwSvg(b, f + 1)}</span>`;
-      const effect = y.bed ? `Elk ${y.naam.toLowerCase()} krijgt dan ${Math.round(BAL.faseBed * 100)}% meer bedden (nu ×${(1 + BAL.faseBed * (f - 1)).toFixed(2).replace('.', ',')}, dan ×${(1 + BAL.faseBed * f).toFixed(2).replace('.', ',')}).` : n ? `Alle ${n} ${y.naam.toLowerCase()} maken dan ×2: van ${rs(ps, n)} naar ${rs(ps, 2 * n)} per seconde.` : 'De productie van dit gebouw verdubbelt.';
+      const effect = y.bed ? `+${Math.round(BAL.faseBed * 100)}% bedden.` : n ? `${rs(ps, n)} → ${rs(ps, 2 * n)}/s.` : 'Productie ×2.';
       const bz = S.bouw.find(x => x.b === b), bezig = E.bouwBezig(S, y.d);
-      if (bz) fz = `<div class="fase bouwk">${naar}<div><b>Bezig: upgrade naar fase ${f + 1} (${D.FASE_NAAM[f]})</b><br>Klaar over <span data-bouwover="${b}"></span>. Tot dan werkt het gebouw door op fase ${f}. Elke tik haalt er ${duur(Math.max(BAL.bouwTikMin, bz.duur * BAL.bouwTik))} af.</div><div class="bar"><i data-bouwbar="${b}"></i></div><div class="rij"><button class="knop klein" data-bouwhelp="${b}">Help bouwen</button>${S.open.includes('Valunari') ? `<button class="knop klein" data-zicht="${b}" title="Nevelzicht: 2 Nevelparels per kwartier dat nog over is">Nevelzicht: nu klaar · <span data-zichtk="${b}"></span> Nevelparels</button>` : ''}</div></div>`;
-      else if (bezig && n >= dr) fz = `<small class="nb">Upgrade naar fase ${f + 1} kan zodra ${B[bezig.b].naam} klaar is: in ${y.d} wordt maar aan één upgrade tegelijk gebouwd.</small>`;
+      if (bz) fz = `<div class="fase bouwk">${naar}<div><b>Fase ${f + 1} wordt gebouwd</b><br>Klaar over <span data-bouwover="${b}"></span></div><div class="bar"><i data-bouwbar="${b}"></i></div><div class="rij"><button class="knop klein" data-bouwhelp="${b}">Help bouwen</button>${S.open.includes('Valunari') ? `<button class="knop klein" data-zicht="${b}" title="Nevelzicht: 2 Nevelparels per kwartier dat nog over is">Nevelzicht: nu klaar · <span data-zichtk="${b}"></span> Nevelparels</button>` : ''}</div></div>`;
+      else if (bezig && n >= dr) fz = `<small class="nb">Fase ${f + 1} kan na ${B[bezig.b].naam} (één tegelijk per district)</small>`;
       else fz = E.faseKlaar(S, b)
-        ? `<div class="fase">${naar}<div><b>Upgrade naar fase ${f + 1}: ${D.FASE_NAAM[f]}</b><br>${effect} Bouwtijd: ${duur(E.bouwTijd(S, b))}.</div><span class="kost">${kost(E.faseKost(S, b))}</span><button class="knop klein" data-fase="${b}">Upgrade naar fase ${f + 1}</button></div>`
-        : `<div class="bar" title="Naar groeifase ${f + 1}"><i style="width:${Math.min(100, n / dr * 100)}%"></i></div><small class="nb">Upgrade naar fase ${f + 1} (${D.FASE_NAAM[f]}, ${y.bed ? `+${Math.round(BAL.faseBed * 100)}% bedden` : 'productie ×2'}) kan bij ${dr} stuks. Je hebt er ${n}, nog ${dr - n} bouwen.</small>`;
-    } else if (fb) fz = `<small class="nb">Hoogste fase bereikt: ${D.FASE_NAAM[BAL.faseMax - 1]}.</small>`;
+        ? `<div class="fase">${naar}<div><b>Upgrade naar fase ${f + 1}: ${D.FASE_NAAM[f]}</b><br>${effect} ${duur(E.bouwTijd(S, b))} bouwen.</div><span class="kost">${kost(E.faseKost(S, b))}</span><button class="knop klein" data-fase="${b}">Upgrade naar fase ${f + 1}</button></div>`
+        : `<div class="bar" title="Naar groeifase ${f + 1}"><i style="width:${Math.min(100, n / dr * 100)}%"></i></div><small class="nb">Fase ${f + 1} (${y.bed ? `+${Math.round(BAL.faseBed * 100)}% bedden` : '×2'}): ${n} / ${dr}</small>`;
+    } else if (fb) fz = `<small class="nb">Hoogste fase</small>`;
     if (y.p && (f >= D.runeFase || S.zegel?.[b])) fz += runeHTML(b);
     const ups = D.U.filter(u => u.fx.some(e => (e.t === 'prod' && (y.p?.[e.res] || e.d === d)) || (e.t === 'bed' && e.b === b) || (e.t === 'brug' && y.brug) || (e.t === 'opslag' && y.o)));
-    const upl = ups.length ? `<p class="ups">Upgrades uit de winkel: ${ups.map(u => { const st = S.up[u.id] ? 'heb' : E.eisOk(S, u.eis) ? 'kan' : 'nog';
-      return `<button class="upl ${st}" data-tab-ga="upgrades" title="${st === 'heb' ? 'Gekocht' : st === 'kan' ? 'Te koop bij Upgrades' : 'Vereist: ' + esc(E.eisTekst(u.eis))}">${st === 'heb' ? '✓ ' : ''}${u.naam} <span>(${u.tekst})</span></button>`; }).join('')}</p>` : '';
+    const upl = ups.length ? `<p class="ups">${ups.map(u => { const st = S.up[u.id] ? 'heb' : E.eisOk(S, u.eis) ? 'kan' : 'nog';
+      return `<button class="upl ${st}" data-tab-ga="upgrades" title="${esc(u.naam)}: ${st === 'heb' ? 'gekocht' : st === 'kan' ? 'te koop bij Upgrades' : 'vereist ' + esc(E.eisTekst(u.eis))}">${st === 'heb' ? '✓ ' : ''}${u.tekst}</button>`; }).join('')}</p>` : '';
     h += `<div class="gb${flits === b ? ' flits' : ''}${faseMoment === b ? ' groei' : ''}" data-gb="${b}"><div class="ico">${gebouwIco(b, f)}</div><div class="gi">
       <h3>${y.naam} <span class="n">${n}</span>${fb ? `<span class="fn">fase ${f} van ${BAL.faseMax}: ${D.FASE_NAAM[f - 1]}</span>` : ''}</h3><p>${wat}</p>
       <p class="kost" data-kost="${b}"></p>${fz}${upl}</div>
@@ -246,19 +244,19 @@ function upIco(u) { const r = (u.fx || []).find(f => f.res)?.res; return `<span 
 function upgradeKaart(u) {
   const ok = E.eisOk(S, u.eis), c = E.upKost(S, u), nu = ok ? effectNu(u) : [];
   return `<div class="up${ok ? '' : ' slot'}">${upIco(u)}<div><h3>${u.naam}</h3><p class="wat">${u.tekst}</p>
-    ${ok ? (nu.length ? `<p class="nu">Voor jou nu: ${nu.join('; ')}.</p>` : '') + `<p class="kost">${kost(c)}</p>`
+    ${ok ? (nu.length ? `<p class="nu">Nu: ${nu.join('; ')}</p>` : '') + `<p class="kost">${kost(c)}</p>`
          : `<ul class="eisl">${eisVoortgang(u.eis)}</ul>`}</div>
     ${ok ? `<button class="knop" data-up="${u.id}">Koop</button>` : ''}</div>`;
 }
 function paneelUpgrades() {
-  let h = '<p class="intro">Een upgrade koop je één keer en werkt daarna altijd, tot een Hergroei. Bij elke upgrade die je kunt kopen staat wat hij nu voor jou verandert. Grijze upgrades laten zien wat er nog nodig is.</p>';
+  let h = '';
   for (const [c, naam] of Object.entries(D.CAT)) {
     const lijst = D.U.filter(u => u.cat === c && !S.up[u.id]), klaar = D.U.filter(u => u.cat === c && S.up[u.id]).length;
-    h += `<h2 class="cat"><span>${CATICO[c]}</span>${naam}</h2><p class="intro">${CAT_UITLEG[c]}</p><div class="upgrid">`;
+    h += `<h2 class="cat"><span>${CATICO[c]}</span>${naam}</h2><div class="upgrid">`;
     if (c === 'D') {
       const max = E.mods(S).magieMax;
       h += S.open.includes('Voelari')
-        ? (S.magie < max ? `<div class="up"><span class="upi"><b>✦</b></span><div><h3>Flohara-resonantie ${D.ROMEIN[S.magie]}</h3><p class="wat">Alle productie ×1,25 (${S.magie} van ${max} gekocht). Elke volgende is duurder.</p><p class="kost">${kost(E.magieKost(S))}</p></div><button class="knop" data-magie="1">Koop</button></div>`
+        ? (S.magie < max ? `<div class="up"><span class="upi"><b>✦</b></span><div><h3>Flohara-resonantie ${D.ROMEIN[S.magie]}</h3><p class="wat">Alle productie ×1,25</p><p class="nu">Nu: ${S.magie} / ${max}</p><p class="kost">${kost(E.magieKost(S))}</p></div><button class="knop" data-magie="1">Koop</button></div>`
           : `<p class="intro">Alle ${max} resonanties gekocht.</p>`)
         : `<div class="up slot"><span class="upi"><b>✦</b></span><div><h3>Flohara-resonantie</h3><p>Alle productie ×1,25, ${max} niveaus</p><p class="eis">Vereist: Voelari open</p></div></div>`;
     }
@@ -267,18 +265,18 @@ function paneelUpgrades() {
     if (klaar) h += `<details class="gekocht"><summary>✓ ${klaar} gekocht</summary>${D.U.filter(u => u.cat === c && S.up[u.id]).map(u => `<span class="stempel">${u.naam} <small>${u.tekst}</small></span>`).join('')}</details>`;
   }
   const stapT = String(D.AMB.stap).replace('.', ',');
-  h += `<h2 class="cat"><span>❧</span>Woudkennis</h2><p class="intro">Vier ladders zonder einde, betaald met Flohara-energie. Elke trede is tien keer zo duur. Bij Hergroei begin je weer bij 0.</p>`;
+  h += `<h2 class="cat"><span>❧</span>Woudkennis</h2>`;
   h += '<div class="upgrid">';
   if (!E.kennisOpen(S)) h += `<div class="up slot"><span class="upi"><b>❧</b></span><div><h3>Woudkennis</h3><p>Productie, opslag, verzamelen en bouwtijd</p><p class="eis">Vereist: Voelari open</p></div></div>`;
   else for (const [k, x] of Object.entries(D.KENNIS)) { const t = S.kennis?.[k] || 0;
-    h += `<div class="up"><span class="upi"><b>❧</b></span><div><h3>${x.naam} ${t + 1}</h3><p class="wat">${x.tekst} (nu ${t} ${t === 1 ? 'trede' : 'treden'})</p><p class="kost">${kost({ energie: E.kennisKost(S, k) })}</p></div><button class="knop" data-kennis="${k}"${E.kan(S, { energie: E.kennisKost(S, k) }) ? '' : ' disabled'}>Koop</button></div>`; }
-  h += `</div><h2 class="cat"><span>⚒</span>Ambachten</h2><p class="intro">Per grondstof een ladder. Elke trede maakt die grondstof ×${stapT}. Je betaalt vooral in de grondstof zelf; dure treden passen alleen in een grote opslag. Bij Hergroei begin je weer bij 0.</p><div class="upgrid">`;
+    h += `<div class="up"><span class="upi"><b>❧</b></span><div><h3>${x.naam} ${t + 1}</h3><p class="wat">${x.tekst}</p><p class="nu">Nu: ${t} ${t === 1 ? 'trede' : 'treden'}</p><p class="kost">${kost({ energie: E.kennisKost(S, k) })}</p></div><button class="knop" data-kennis="${k}"${E.kan(S, { energie: E.kennisKost(S, k) }) ? '' : ' disabled'}>Koop</button></div>`; }
+  h += `</div><h2 class="cat"><span>⚒</span>Ambachten</h2><div class="upgrid">`;
   for (const k of E.RK) {
     if (RES[k].zeldzaam && !S.open.includes(RES[k].zeldzaam)) continue;
     const a = D.AMBACHT[k], t = E.ambTrede(S, k), max = E.ambMax(k), x = (D.AMB.stap ** t).toFixed(2).replace('.', ',');
     if (t >= max) { h += `<div class="up heb"><span class="upi">${ico(k)}</span><div><h3>✓ ${a.naam}</h3><p class="wat">Alle ${max} treden (${RES[k].naam} ×${x})</p></div></div>`; continue; }
     h += E.ambOpen(S, k)
-      ? `<div class="up"><span class="upi">${ico(k)}</span><div><h3>${a.naam} ${D.ROMEIN[t]}</h3><p class="wat">${RES[k].naam} ×${stapT} (${t} van ${max} treden, nu ×${x})</p><p class="kost">${kost(E.ambKost(S, k))}</p></div><button class="knop" data-amb="${k}">Koop</button></div>`
+      ? `<div class="up"><span class="upi">${ico(k)}</span><div><h3>${a.naam} ${D.ROMEIN[t]}</h3><p class="wat">${RES[k].naam} ×${stapT}</p><p class="nu">Nu: ${t} / ${max} · ×${x}</p><p class="kost">${kost(E.ambKost(S, k))}</p></div><button class="knop" data-amb="${k}">Koop</button></div>`
       : `<div class="up slot"><span class="upi">${ico(k)}</span><div><h3>${a.naam}</h3><p>${RES[k].naam} ×${stapT} per trede, ${max} treden</p><p class="eis">Vereist: ${a.open} × ${B[a.b].naam}</p></div></div>`;
   }
   return h + '</div>';
@@ -289,16 +287,15 @@ function boomHTML(id) {
     const st = heb.includes(i) ? 'heb' : E.boomKan(S, id, i) ? 'kan' : 'slot', sl = i === LM.SLEUTEL;
     const k = `${LM.BOOM_KOST[i]} ${LM.BOOM_KOST[i] === 1 ? 'punt' : 'punten'}${sl ? ` + ${LM.SLEUTEL_PAREL} Nevelparels` : ''}`;
     return `<div class="knoop ${st}${sl ? ' sleutel' : ''}"><div><b>${st === 'heb' ? '✓ ' : ''}${naam}</b>${sl ? ' <small>sleutelknoop</small>' : ''}<br><small>${tekst}${st === 'heb' ? '' : ' · ' + k}</small></div>${st === 'heb' ? '' : `<button class="knop klein" data-knoop="${id}:${i}" ${st === 'kan' ? '' : 'disabled'}>Leer</button>`}</div>`;
-  }).join('') + `<p class="nb">Elke Band geeft 1 punt. Knopen werken altijd, ook als ${E.lomDef(id).naam} vrij is, en blijven na Hergroei.</p></details>`;
+  }).join('') + '</details>';
 }
 const openBoom = new Set();
 function actHTML(id) {
   const A = LM.ACT[id], C = LM.CFG, l = S.lom[id], a = S.act[id] || {};
   const ult = A.fx ? `${A.naam}, twee keer zo sterk en vijf keer zo lang` : LM.ULT_DIRECT[A.direct];
-  let h = `<div class="act"><p><b>Vaardigheid: ${A.naam}.</b> ${A.tekst}. <span class="nb" data-actst="${id}"></span></p><div class="rij"><button class="knop klein" data-act="${id}">Gebruik</button>`;
+  let h = `<div class="act"><p><b>${A.naam}:</b> ${A.tekst}. <span class="nb" data-actst="${id}"></span></p><div class="rij"><button class="knop klein" data-act="${id}">Gebruik</button>`;
   if (l.band >= C.ultBand) h += `<button class="knop klein ult" data-ult="${id}" title="${ult}">Ultiem · ${C.ultKost} Wortelgloed</button>`;
   h += '</div>';
-  h += l.band >= C.ultBand ? `<p class="nb">Ultiem: ${ult}. Afkoeltijd 1 uur.</p>` : `<p class="nb">Ultieme vaardigheid vanaf Band ${C.ultBand}.</p>`;
   if (l.band < C.bandMax && S.open.includes('Valunari')) h += `<button class="knop klein" data-bad="${id}" title="Nevelbad: direct een Band erbij">Nevelbad: naar Band ${l.band + 1} · ${E.badKost(S)} Nevelparels</button>`;
   if (l.band >= C.bandMax && l.band < C.bandTop) h += `<button class="knop klein" data-doorbreek="${id}">Naar Band ${l.band + 1} · ${C.bandWortel} Wortelgloed</button>`;
   return h + '</div>';
@@ -328,30 +325,29 @@ function tochtHTML(id, m) {
 }
 function paneelLomari() {
   const m = E.mods(S), n = Object.keys(S.lom).length;
-  let h = `<p class="intro">${n} van ${LM.L.length} Lomari ontmoet. Zet een Lomari in een district: in het eigen district werkt de gave voor 100%, elders voor 40%. Vrije Lomari geven geen gave, maar tellen wel mee voor Verbanden vanuit hun eigen district. Wisselen tussen districten kost ${Math.round(LM.CFG.reisSec * m.reis / 60)} minuten reistijd.</p>`;
-  if (S.vondsten.length) h += `<div class="kaart vd"><h2>Verborgen plekken</h2>` + S.vondsten.map((v, i) => `<div class="up"><div><h3>Melo vond een verborgen plek</h3><p>Kies: een buit van 2 uur productie, of blijvend +1% ${RES[v.res].naam.toLowerCase()} (blijft ook na Hergroei).</p></div>
+  let h = `<p class="intro">${n} van ${LM.L.length} ontmoet · eigen district 100%, elders 40% · reizen ${Math.round(LM.CFG.reisSec * m.reis / 60)} min</p>`;
+  if (S.vondsten.length) h += `<div class="kaart vd"><h2>Verborgen plekken</h2>` + S.vondsten.map((v, i) => `<div class="up"><div><h3>Melo vond een verborgen plek</h3><p>2 uur productie, of blijvend +1% ${RES[v.res].naam.toLowerCase()}</p></div>
     <div class="rij"><button class="knop klein" data-vondst="${i}" data-keuze="buit">Buit</button><button class="knop klein" data-vondst="${i}" data-keuze="bonus">+1% ${RES[v.res].naam.toLowerCase()}</button></div></div>`).join('') + '</div>';
-  if (m.tocht) h += `<div class="kaart"><h2>Tochten</h2><p>${E.opTocht(S).length} van ${m.tocht} op pad. Een Lomari op tocht geeft geen gave en telt niet mee voor Verbanden, maar groeit wel in Band. Bij terugkomst brengt hij buit uit het eigen district mee, en soms een reliek dat ook na Hergroei blijft.</p>
+  if (m.tocht) h += `<div class="kaart"><h2>Tochten</h2><p>${E.opTocht(S).length} van ${m.tocht} op pad</p>
     <p class="nb">${Object.values(D.TOCHT).map(T => `${T.naam}: ${duur(T.sec)}, ${Math.round(T.reliek * 100)}% kans op een reliek`).join(' · ')}</p></div>`;
   h += '<div class="lmgrid">' + LM.L.map(def => {
     const l = S.lom[def.id];
-    if (!l) return `<div class="lm slot" style="--dk:${DKLEUR[def.d]}"><img src="portret/${def.id}.jpg" alt=""><div><h3>${def.naam}</h3><p class="spec">${def.spec} · thuis in ${def.d}</p><p class="eis">Ontmoet je bij: ${esc(E.eisLomTekst(def.eis))}</p></div></div>`;
+    if (!l) return `<div class="lm slot" style="--dk:${DKLEUR[def.d]}"><img src="portret/${def.id}.jpg" alt=""><div><h3>${def.naam}</h3><p class="spec">${def.spec} · thuis in ${def.d}</p><p class="eis">${esc(E.eisLomTekst(def.eis))}</p></div></div>`;
     const p = E.plek(S, def.id), sterk = !p ? null : (def.overal || p === def.d ? 100 : 40);
-    const status = l.tocht ? `op ${D.TOCHT[l.tocht.soort].naam.toLowerCase()}, terug over <span data-tocht="${def.id}">${duur(l.tocht.over)}</span>` : l.reis > 0 ? `onderweg naar ${l.d}, nog <span data-reis="${def.id}">${duur(l.reis)}</span>` : !l.d ? 'vrij in het dorp: gave werkt niet' : `ingezet in ${l.d}: gave werkt voor ${sterk}%`;
+    const status = l.tocht ? `op ${D.TOCHT[l.tocht.soort].naam.toLowerCase()}, terug over <span data-tocht="${def.id}">${duur(l.tocht.over)}</span>` : l.reis > 0 ? `onderweg naar ${l.d}, nog <span data-reis="${def.id}">${duur(l.reis)}</span>` : !l.d ? 'vrij: gave werkt niet' : `in ${l.d} · ${sterk}%`;
     const opts = ['', ...S.open].map(d => `<option value="${d}" ${(l.d || '') === d ? 'selected' : ''}>${d || 'Vrij'}</option>`).join('');
     return `<div class="lm${l.d && !l.reis ? ' actief' : ''}" style="--dk:${DKLEUR[def.d]}"><img src="portret/${def.id}.jpg" alt="${def.naam}"${GROOT.has(def.id) ? ` data-groot="${def.id}" class="tikbaar" title="Bekijk ${def.naam}"` : ''}><div>
       <h3>${def.naam} <span class="n">Band ${l.band}</span></h3><p class="spec">${def.spec} · thuis in ${def.d}</p>
-      <p class="pers">${def.pers}. ${def.gave}</p>
       <p class="gave"><b>Gave:</b> ${def.pasTekst(l.band)}</p>
       <p class="st">${status}</p>
       <div class="bar" title="Band ${l.band + 1}"><i style="width:${l.band >= LM.CFG.bandTop ? 100 : Math.min(100, l.xp / E.xpNodig(l.band) * 100)}%"></i></div>
       ${l.tocht ? '' : `<label class="wl">Inzet <select data-wijs="${def.id}">${opts}</select></label>`}${tochtHTML(def.id, m)}${actHTML(def.id)}${boomHTML(def.id)}</div></div>`;
   }).join('') + '</div>';
-  h += `<h2 class="cat"><span>❦</span>Verbanden</h2><p class="intro">Een Verband werkt als alle leden in hetzelfde district staan, of in districten die verbonden zijn. Elke Touwbrug legt een nieuwe verbinding.</p>`;
+  h += `<h2 class="cat"><span>❦</span>Verbanden</h2>`;
   h += LM.V.map(v => {
     const act = m.verbanden.includes(v.id), heb = v.leden.every(id => S.lom[id]);
     return `<div class="vb${act ? ' aan' : ''}${v.b ? ' later' : ''}"><span class="vbl">${v.leden.map(id => `<img src="portret/${id}.jpg" alt="${E.lomDef(id).naam}" class="${S.lom[id] ? '' : 'grijs'}">`).join('')}</span>
-      <div><h3>${v.naam}</h3><p>${v.tekst}${v.b ? ' · werkt vanaf deel B' : ''}</p><p class="eis">${act ? 'Actief' : heb ? 'Niet actief: zet de leden samen of verbind hun districten' : 'Nog niet alle leden ontmoet'}</p></div></div>`;
+      <div><h3>${v.naam}</h3><p>${v.tekst}</p><p class="eis">${act ? 'Actief' : heb ? 'Zet de leden samen' : 'Nog niet alle leden'}</p></div></div>`;
   }).join('');
   return h;
 }
@@ -413,12 +409,12 @@ function beproefHTML(klaar) {
 function paneelStam() {
   const vrij = S.nova - S.novaUit, wacht = E.novaWacht(S), klaar = E.hergroeiKlaar(S);
   const bl = E.bonusLijst(S), pc = x => (x >= 10 ? '×' + fmt(x) : '+' + Math.round((x - 1) * 100).toLocaleString('nl-NL') + '%');
-  let h = `<div class="kaart"><h2>Je bonussen</h2><p class="groot">Alle productie <b>${pc(bl.totaal)}</b></p>${bl.lijst.length ? `<table>${bl.lijst.map(([n, w, x]) => `<tr><td>${n} <small class="nb">${w}</small></td><td>${pc(x)}</td></tr>`).join('')}</table><p class="nb">De bonussen vermenigvuldigen met elkaar. Daarbovenop komen upgrades, Ambachten, Lomari en Verbanden per grondstof of district.</p>` : '<p class="nb">Nog geen bonussen op alle productie.</p>'}</div>`;
+  let h = `<div class="kaart"><h2>Je bonussen</h2><p class="groot">Alle productie <b>${pc(bl.totaal)}</b></p>${bl.lijst.length ? `<table>${bl.lijst.map(([n, w, x]) => `<tr><td>${n} <small class="nb">${w}</small></td><td>${pc(x)}</td></tr>`).join('')}</table>` : '<p class="nb">Nog geen bonussen op alle productie.</p>'}</div>`;
   h += `<div class="kaart hg"><h2>Hergroei</h2>
-    <p>Begin het dorp opnieuw. Je houdt je Nova, de Sterrenstam en je prestaties. Gebouwen, voorraad, upgrades en de districten na de eerste drie beginnen opnieuw.</p>
-    ${klaar ? `<p class="groot">Hergroei levert nu <b id="wacht">${wacht}</b> Nova op</p>${E.mods(S).veyra ? `<p>Veyra: deze ronde ${(wacht / Math.max(.1, (Date.now() - S.rondeStart) / 3600)).toFixed(2).replace('.', ',')} Nova per uur. Zolang dit stijgt, loont doorspelen.</p>` : ''}<button class="knop" id="hergroei">Hergroei</button>`
-      : `<p>Beschikbaar na ${fmt(BAL.hergroeiEnergie)} Flohara-energie in deze ronde.</p><div class="bar"><i id="ebar" style="width:${Math.min(100, S.energieTot / BAL.hergroeiEnergie * 100)}%"></i></div><small class="nb" id="etekst">${fmt(S.energieTot)} van ${fmt(BAL.hergroeiEnergie)}</small>`}
-    <p class="nb" id="nwaarde">${novaRegel()}</p>${novaUitleg()}</div>${beproefHTML(klaar)}${jaarHTML()}<h2 class="cat"><span>✦</span>De Sterrenstam</h2><p class="intro">Nova: ${S.nova} verdiend, ${vrij} vrij om uit te geven. Uitgeven verlaagt je bonus van +${Math.round(S.nova * BAL.novaPct * 100)}% niet.</p>`;
+    <p>Begin opnieuw voor Nova. Je houdt Nova, Sterrenstam en prestaties.</p>
+    ${klaar ? `<p class="groot">Nu <b id="wacht">${wacht}</b> Nova</p>${E.mods(S).veyra ? `<p>Veyra: deze ronde ${(wacht / Math.max(.1, (Date.now() - S.rondeStart) / 3600)).toFixed(2).replace('.', ',')} Nova per uur. Zolang dit stijgt, loont doorspelen.</p>` : ''}<button class="knop" id="hergroei">Hergroei</button>`
+      : `<p class="nb">Flohara-energie deze ronde</p><div class="bar"><i id="ebar" style="width:${Math.min(100, S.energieTot / BAL.hergroeiEnergie * 100)}%"></i></div><small class="nb" id="etekst">${fmt(S.energieTot)} van ${fmt(BAL.hergroeiEnergie)}</small>`}
+    <p class="nb" id="nwaarde">${novaRegel()}</p>${novaUitleg()}</div>${beproefHTML(klaar)}${jaarHTML()}<h2 class="cat"><span>✦</span>De Sterrenstam</h2><p class="intro">${vrij} Nova vrij · bonus +${Math.round(S.nova * BAL.novaPct * 100)}%</p>`;
   const takken = [...new Set(D.STAR.map(s => s.tak))];
   for (const t of takken) {
     h += `<h3 class="tak">${t}</h3>` + D.STAR.filter(s => s.tak === t).map(s => {
@@ -428,7 +424,7 @@ function paneelStam() {
         ${heb || eis ? '' : `<button class="knop" data-star="${s.id}" ${vrij < s.k ? 'disabled' : ''}>Laat groeien</button>`}</div>`;
     }).join('');
   }
-  return h + '<p class="intro">Een gebied blijft open na elke Hergroei. Je vindt het onder de dorpsplaat.</p>';
+  return h;
 }
 function vandaag() { return new Date().toLocaleDateString('sv-SE'); }
 function dezeWeek() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('sv-SE'); }   // maandag van deze week
@@ -440,11 +436,11 @@ function doelen() {   // dag bijhouden en net voltooide doelen melden
 function doelBadge() { const n = (S.dag?.doelen || []).filter(d => !d.op && E.doelKlaar(S, d)).length + (S.week && !S.week.op && E.doelKlaar(S, S.week) ? 1 : 0), el = $('#dln'); if (el && el.textContent !== String(n || '')) el.textContent = n || ''; }
 function doelHTML() {
   const dag = E.dagDoelen(S, vandaag());
-  return `<div class="kaart"><h2>Doelen van vandaag</h2><p>Elk gehaald doel geeft een Groeigave. Haal je ze allemaal, dan krijg je er een Bloeigave bij. Morgen staan er nieuwe doelen klaar.</p>` +
+  return `<div class="kaart"><h2>Doelen van vandaag</h2><p class="nb">Elk doel: Groeigave · alle drie: Bloeigave</p>` +
     dag.doelen.map((d, i) => { const st = E.doelStand(S, d), klaar = st >= d.n;
       return `<div class="doel${d.op ? ' heb' : ''}"><div><b>${D.DOEL[d.k].tekst(d.n)}</b><div class="bar"><i style="width:${st / d.n * 100}%"></i></div><small>${fmt(st)} / ${fmt(d.n)}</small></div>${d.op ? '<span class="nb">✓ Opgehaald</span>' : `<button class="knop klein" data-doel="${i}"${klaar ? '' : ' disabled'}>Haal gave</button>`}</div>`; }).join('') +
     (dag.bonus ? `<p class="nb">Alle doelen gehaald${dag.reeksGave ? ', en een Woudgave voor je reeks' : ''}. Tot morgen.</p>` : '') +
-    `<p class="nb">Reeks: ${reeksNu()} ${reeksNu() === 1 ? 'dag' : 'dagen'} op rij alle drie gehaald. Elke ${D.REEKS_DAGEN} dagen op rij: een Woudgave.</p></div>` + weekHTML();
+    `<p class="nb">Reeks: ${reeksNu()} / ${D.REEKS_DAGEN} dagen voor een Woudgave</p></div>` + weekHTML();
 }
 function reeksNu() {   // een reeks blijft staan tot een hele dag zonder alle drie voorbij is
   const r = S.reeks; if (!r?.laatst) return 0; const g = new Date(); g.setDate(g.getDate() - 1);
@@ -452,33 +448,33 @@ function reeksNu() {   // een reeks blijft staan tot een hele dag zonder alle dr
 }
 function weekHTML() {
   const w = E.weekDoel(S, dezeWeek()), st = E.doelStand(S, w), klaar = st >= w.n;
-  return `<div class="kaart"><h2>Weekdoel</h2><p>Eén groter doel tot en met zondag. Beloning: ${D.WEEK_NOVA} Nova.</p><div class="doel${w.op ? ' heb' : ''}"><div><b>${D.WEEKDOEL[w.k].tekst(w.n)}</b><div class="bar"><i style="width:${st / w.n * 100}%"></i></div><small>${fmt(st)} / ${fmt(w.n)}</small></div>${w.op ? '<span class="nb">✓ Opgehaald</span>' : `<button class="knop klein" data-week="1"${klaar ? '' : ' disabled'}>Haal Nova</button>`}</div></div>`;
+  return `<div class="kaart"><h2>Weekdoel</h2><p class="nb">Tot zondag · ${D.WEEK_NOVA} Nova</p><div class="doel${w.op ? ' heb' : ''}"><div><b>${D.WEEKDOEL[w.k].tekst(w.n)}</b><div class="bar"><i style="width:${st / w.n * 100}%"></i></div><small>${fmt(st)} / ${fmt(w.n)}</small></div>${w.op ? '<span class="nb">✓ Opgehaald</span>' : `<button class="knop klein" data-week="1"${klaar ? '' : ' disabled'}>Haal Nova</button>`}</div></div>`;
 }
 function paneelPrest() {
   const n = E.achAantal(S);
-  return doelHTML() + `<h2 class="cat"><span>✪</span>Prestaties</h2><p class="intro">${n} van ${D.ACH.length} behaald. Elke prestatie geeft +1% op alle productie.</p><div class="bar"><i style="width:${n / D.ACH.length * 100}%"></i></div><div class="achgrid">` +
+  return doelHTML() + `<h2 class="cat"><span>✪</span>Prestaties</h2><p class="intro">${n} / ${D.ACH.length} · elk +1% productie</p><div class="bar"><i style="width:${n / D.ACH.length * 100}%"></i></div><div class="achgrid">` +
     D.ACH.map(a => `<div class="ach${S.ach[a.id] ? ' heb' : ''}"><span>${S.ach[a.id] ? '✓' : a.verborgen ? '?' : ''}</span>${a.verborgen && !S.ach[a.id] ? '<i>Verborgen prestatie</i>' : a.naam}</div>`).join('') + '</div>';
 }
 function paneelInstel() {
   const m = E.mods(S);
   const mz = S.instel.muziek ?? true, mv = Math.round((S.instel.volume ?? 0.5) * 100);
-  return `<div class="kaart"><h2>Muziek</h2><p>Zachte klankvelden uit het woud, overdag warmer en 's nachts stiller. Ze zwijgen als de app op de achtergrond staat.</p>
+  return `<div class="kaart"><h2>Muziek</h2>
     <label class="sw"><input type="checkbox" id="muz" ${mz ? 'checked' : ''}> Muziek aan</label>
     <label class="sw">Volume <input type="range" id="muzvol" min="0" max="100" step="5" value="${mv}" style="flex:1;width:auto;height:auto" aria-label="Volume"></label></div>
-    <div class="kaart"><h2>Geluid</h2><p>Korte klanken bij tikken, bouwen, upgrades en een voltooide fase.</p>
+    <div class="kaart"><h2>Geluid</h2>
     <label class="sw"><input type="checkbox" id="gel" ${(S.instel.geluid ?? true) ? 'checked' : ''}> Geluidseffecten aan</label>
     <label class="sw">Volume <input type="range" id="gelvol" min="0" max="100" step="5" value="${Math.round((S.instel.geluidVol ?? 0.5) * 100)}" style="flex:1;width:auto;height:auto" aria-label="Volume geluidseffecten"></label></div>
     ${(() => { const L = [['verzamel', 'Verzamelmanden', 'verzamelt vanzelf'], ['wonen', 'Nestenbouwers', 'bouwt vanzelf woningen'], ['voedsel', 'Voorraadwacht', 'bouwt vanzelf een Bessentuin'], ['fase', 'Groeiwachters', 'voert de Upgrade naar fase vanzelf uit']].filter(x => m.auto[x[0]]);
-      return L.length ? `<div class="kaart"><h2>Automatisering</h2><p>Zet uit wat je liever zelf doet. De upgrade blijft van jou; aanzetten kan altijd weer, ook na Hergroei.</p>${L.map(([id, n, t]) => `<label class="sw"><input type="checkbox" data-auto="${id}" ${S.instel.autoUit?.[id] ? '' : 'checked'}> ${n} <small style="opacity:.7">${t}</small></label>`).join('')}</div>` : ''; })()}
-    <div class="kaart"><h2>Offline</h2>${(() => { const o = E.offlineInfo(S); return `<p>Terwijl je weg bent produceert het dorp ${Math.round(o.rend * 100)}% van normaal, maximaal ${o.limiet} uur, en nooit meer dan je opslag.${o.manden ? ' Je Verzamelmanden tikken door.' : ''} Meer halen: upgrades onder Offline, Yomi, en Lange nacht in de Sterrenstam.</p>`; })()}
+      return L.length ? `<div class="kaart"><h2>Automatisering</h2>${L.map(([id, n, t]) => `<label class="sw"><input type="checkbox" data-auto="${id}" ${S.instel.autoUit?.[id] ? '' : 'checked'}> ${n} <small style="opacity:.7">${t}</small></label>`).join('')}</div>` : ''; })()}
+    <div class="kaart"><h2>Offline</h2>${(() => { const o = E.offlineInfo(S); return `<p>Nu ${Math.round(o.rend * 100)}%, max ${o.limiet} uur${o.manden ? ' · Verzamelmanden tikken door' : ''}</p>`; })()}
     <label class="sw"><input type="checkbox" id="offm" ${S.instel.offlineMelding ? 'checked' : ''}> Overzicht tonen bij terugkomst</label></div>
-    <div class="kaart"><h2>Opslaan</h2><p>Het spel slaat elke 10 seconden op in deze browser. Om op een ander apparaat verder te spelen: kopieer de code en plak hem daar.</p>
+    <div class="kaart"><h2>Opslaan</h2><p class="nb">Kopieer de code om op een ander apparaat verder te spelen.</p>
     <textarea id="code" rows="3" aria-label="Spelcode"></textarea>
     <div class="rij"><button class="knop" id="kopieer">Kopieer code</button><button class="knop" id="laadcode">Laad geplakte code</button></div></div>
-    <div class="kaart"><h2>Balanstest</h2><p>Een computerspeler speelt met de huidige getallen een aantal dagen (4 keer per dag actief) en laat zien wanneer de belangrijke momenten komen.</p>
+    <div class="kaart"><h2>Balanstest</h2>
     <div class="rij"><select id="dagen" aria-label="Aantal dagen"><option value="3">3 dagen</option><option value="7" selected>7 dagen</option><option value="14">14 dagen</option></select><button class="knop" id="test" ${testBezig ? 'disabled' : ''}>Start test</button></div>
     <div id="testuit">${testUit}</div></div>
-    <div class="kaart"><h2>Opnieuw beginnen</h2><p>Wist alles, ook Nova en prestaties.</p><button class="knop rood" id="wis">Wis spel</button></div>`;
+    <div class="kaart"><h2>Opnieuw beginnen</h2><button class="knop rood" id="wis">Wis spel</button></div>`;
 }
 
 function maakSig() {
