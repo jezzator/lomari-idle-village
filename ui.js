@@ -172,7 +172,7 @@ function paneelDorp() {
     else if (y.uitkijk) { const t = Math.min(n, D.RIKI.uitkijkMax); wat = `<b>Nu +${String(+(D.RIKI.uitkijk * 100 * t).toFixed(1)).replace('.', ',')}% kans op een verborgen plek</b> · +1: +${String(+(D.RIKI.uitkijk * 100).toFixed(1)).replace('.', ',')}% (max ${D.RIKI.uitkijkMax})`; }
     else if (y.hangpad) wat = `<b>Nu −${Math.round(Math.min(D.RIKI.hangpadMax, D.RIKI.hangpad * n) * 100)}% reistijd</b> · +1: −${Math.round(D.RIKI.hangpad * 100)}% (max −${Math.round(D.RIKI.hangpadMax * 100)}%)`;
     else if (y.brug) wat = `<b>+${Math.round(m.brug * 100)}% alle productie</b> per brug · verbindt twee districten`;
-    else if (y.bron) wat = n ? `<b>Nu +${5 * f}% alle productie</b> · groeit een fase per Hergroei` : '<b>+5% alle productie per fase</b> · blijft na Hergroei';
+    else if (y.bron) wat = n ? `<b>Nu +${5 * f}% alle productie</b> · fase ${f} van 5${f < 5 ? ' · groeit vanzelf een fase bij elke Hergroei' : ''}` : '<b>+5% alle productie per fase</b> · blijft na Hergroei';
     if (y.w) wat += ` · ${y.w} ${y.w > 1 ? 'werkers' : 'werker'}`;
     let fz = y.bron && n && f >= 5 ? bronwerkHTML() : '';
     const fb = y.p || y.bed;
@@ -505,8 +505,10 @@ function ververs() {
   const m = E.mods(S);
   $$('[data-buy]').forEach(el => {
     const b = el.dataset.buy, n = modus === 'max' ? Math.max(1, E.maxN(S, b, m)) : modus, c = E.kostVanN(S, b, n, m);
+    const kp = document.querySelector(`[data-kost="${b}"]`);
+    if (B[b].max && S.n[b] >= B[b].max) { el.textContent = 'Gebouwd'; el.disabled = true; if (kp) kp.innerHTML = ''; return; }
     const pastNiet = !E.past(S, c, m); el.textContent = pastNiet ? 'Opslag te klein' : `Bouw ${n > 1 ? n + '×' : ''}`.trim(); el.disabled = pastNiet || !E.kan(S, c);
-    const kp = document.querySelector(`[data-kost="${b}"]`); if (kp) kp.innerHTML = kost(c);
+    if (kp) kp.innerHTML = kost(c);
   });
   $$('[data-act]').forEach(el => { const id = el.dataset.act, a = S.act[id] || {}; el.disabled = !E.actKan(S, id, false);
     const st = document.querySelector(`[data-actst="${id}"]`); if (st) st.textContent = !E.plek(S, id) ? 'Werkt alleen als ingezet.' : a.over > 0 ? `Loopt nog ${duur(a.over)}.` : a.cd > 0 ? `Weer klaar over ${duur(a.cd)}.` : 'Klaar.'; });
