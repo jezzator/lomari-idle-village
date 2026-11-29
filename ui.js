@@ -171,6 +171,8 @@ function paneelDorp() {
       wat = `<b>Opslag nu:</b> ${nu.map(([k, c]) => `${fmt(c)} ${RES[k].naam.toLowerCase()} (${Math.round(S.r[k] / c * 100)}% vol)`).join(' · ')} · <b>+1 stuk:</b> ${nu.map(([k, c], i) => `+${fmt(na[i] - c)} ${RES[k].naam.toLowerCase()}`).join(' · ')}`;
     }
     else if (y.bed) wat = `<b>+${String(+((y.bed + (m.bed[b] || 0)) * (1 + BAL.faseBed * (f - 1)) * m.bedX).toFixed(1)).replace(".", ",")} bewoners</b> per stuk. Elk gebouw dat iets maakt heeft werkers nodig.`;
+    else if (y.uitkijk) { const t = Math.min(n, D.RIKI.uitkijkMax); wat = `<b>+${String(+(D.RIKI.uitkijk * 100).toFixed(1)).replace('.', ',')}% kans op een verborgen plek</b> per platform (elke 10 minuten), tot ${D.RIKI.uitkijkMax} platforms. Nu +${String(+(D.RIKI.uitkijk * 100 * t).toFixed(1)).replace('.', ',')}%.`; }
+    else if (y.hangpad) wat = `<b>−${Math.round(D.RIKI.hangpad * 100)}% reistijd</b> per hangpad voor Lomari tussen districten, tot −${Math.round(D.RIKI.hangpadMax * 100)}%. Nu −${Math.round(Math.min(D.RIKI.hangpadMax, D.RIKI.hangpad * n) * 100)}%.`;
     else if (y.brug) wat = `<b>+${Math.round(m.brug * 100)}% op alle productie</b> per brug, en elke brug verbindt twee districten.`;
     else if (y.bron) wat = n ? `<b>Fase ${f} van 5:</b> +${5 * f}% op alle productie. Na elke Hergroei blijft de bron staan en groeit hij een fase.` : '<b>+5% op alle productie per fase.</b> Je bouwt er maar één. Hij blijft na elke Hergroei staan en groeit dan een fase.';
     if (y.w) wat += ` · ${y.w} ${y.w > 1 ? 'werkers' : 'werker'} per stuk`;
@@ -180,7 +182,7 @@ function paneelDorp() {
       const dr = E.faseDrempel(S, b), naar = ART.beeld?.(b) ? `<span class="fz">${gebouwIco(b, f)}<span>→ ${f + 1}</span></span>` : `<span class="fz">${gebouwSvg(b, f)}<span>→</span>${gebouwSvg(b, f + 1)}</span>`;
       const effect = y.bed ? `Elk ${y.naam.toLowerCase()} krijgt dan ${Math.round(BAL.faseBed * 100)}% meer bedden (nu ×${(1 + BAL.faseBed * (f - 1)).toFixed(2).replace('.', ',')}, dan ×${(1 + BAL.faseBed * f).toFixed(2).replace('.', ',')}).` : n ? `Alle ${n} ${y.naam.toLowerCase()} maken dan ×2: van ${rs(ps, n)} naar ${rs(ps, 2 * n)} per seconde.` : 'De productie van dit gebouw verdubbelt.';
       const bz = S.bouw.find(x => x.b === b), bezig = E.bouwBezig(S, y.d);
-      if (bz) fz = `<div class="fase bouwk">${naar}<div><b>Bezig: upgrade naar fase ${f + 1} (${D.FASE_NAAM[f]})</b><br>Klaar over <span data-bouwover="${b}"></span>. Tot dan werkt het gebouw door op fase ${f}. Elke tik haalt er ${duur(Math.max(BAL.bouwTikMin, bz.duur * BAL.bouwTik))} af.</div><div class="bar"><i data-bouwbar="${b}"></i></div><div class="rij"><button class="knop klein" data-bouwhelp="${b}">Help bouwen</button>${S.open.includes('Valunari') ? `<button class="knop klein" data-zicht="${b}" title="Nevelzicht: 1 Nevelparel per kwartier dat nog over is">Nevelzicht: nu klaar · <span data-zichtk="${b}"></span> Nevelparels</button>` : ''}</div></div>`;
+      if (bz) fz = `<div class="fase bouwk">${naar}<div><b>Bezig: upgrade naar fase ${f + 1} (${D.FASE_NAAM[f]})</b><br>Klaar over <span data-bouwover="${b}"></span>. Tot dan werkt het gebouw door op fase ${f}. Elke tik haalt er ${duur(Math.max(BAL.bouwTikMin, bz.duur * BAL.bouwTik))} af.</div><div class="bar"><i data-bouwbar="${b}"></i></div><div class="rij"><button class="knop klein" data-bouwhelp="${b}">Help bouwen</button>${S.open.includes('Valunari') ? `<button class="knop klein" data-zicht="${b}" title="Nevelzicht: 2 Nevelparels per kwartier dat nog over is">Nevelzicht: nu klaar · <span data-zichtk="${b}"></span> Nevelparels</button>` : ''}</div></div>`;
       else if (bezig && n >= dr) fz = `<small class="nb">Upgrade naar fase ${f + 1} kan zodra ${B[bezig.b].naam} klaar is: in ${y.d} wordt maar aan één upgrade tegelijk gebouwd.</small>`;
       else fz = E.faseKlaar(S, b)
         ? `<div class="fase">${naar}<div><b>Upgrade naar fase ${f + 1}: ${D.FASE_NAAM[f]}</b><br>${effect} Bouwtijd: ${duur(E.bouwTijd(S, b))}.</div><span class="kost">${kost(E.faseKost(S, b))}</span><button class="knop klein" data-fase="${b}">Upgrade naar fase ${f + 1}</button></div>`
@@ -704,14 +706,14 @@ let anker = null;
 $('#paneel').addEventListener('click', e => { const b = e.target.closest('button'); const a = b && [...b.attributes].find(a => a.name.startsWith('data-'));
   anker = a ? `[${a.name}="${CSS.escape(a.value)}"]` : null; setTimeout(() => { anker = null; }, 0); }, true);
 // Vasthouden = herhaald kopen. De knop wordt bij elke aankoop opnieuw getekend, dus we zoeken hem telkens op via zijn data-sleutel.
-const HERHAAL = ['buy', 'magie', 'amb', 'kennis', 'leg'];
+const HERHAAL = ['buy', 'magie', 'amb', 'kennis', 'leg', 'bouwhelp'];
 let houd = null;
 function houdStop() { if (houd) { clearTimeout(houd.t); houd = null; } }
 $('#paneel').addEventListener('pointerdown', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || e.button > 0) return;
   const k = HERHAAL.find(k => b.dataset[k] !== undefined); if (!k) return;
   houdStop(); const sel = `[data-${k}="${b.dataset[k]}"]`, x = e.clientX, y = e.clientY;
-  const stap = wacht => { houd.t = setTimeout(() => { const nu = $('#paneel').querySelector(sel); if (!nu || nu.disabled) return houdStop(); houd.herhaald = true; nu.click(); if (houd) stap(Math.max(45, wacht * .85)); }, wacht); };
+  const stap = wacht => { houd.t = setTimeout(() => { const nu = $('#paneel').querySelector(sel); if (!nu || nu.disabled) return houdStop(); houd.herhaald = true; nu.click(); if (houd) stap(Math.max(k === 'bouwhelp' ? 125 : 45, wacht * .85)); }, wacht); };
   houd = { x, y, herhaald: false }; stap(380);
 });
 addEventListener('pointermove', e => { if (houd && Math.hypot(e.clientX - houd.x, e.clientY - houd.y) > 12) houdStop(); });

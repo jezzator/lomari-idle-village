@@ -136,6 +136,9 @@ window.ENGINE = (() => {
     const geenGaven = S.beproef === 'lomari';
     for (const id of ids) for (const e of fx(id)) if (!e.als || plek(S, e.als[0]) === e.als[1]) zet(e);   // als = [Lomari, district]: werkt alleen zolang die Lomari daar staat
     for (const [k, v] of Object.entries(S.vondstBonus || {})) m.res[k] = (m.res[k] || 1) * (1 + v);
+    // Rikilari: Uitkijkplatforms zien verborgen plekken, Hangpaden korten de reistijd in
+    m.vondst += D.RIKI.uitkijk * Math.min(S.n.uitkijk || 0, D.RIKI.uitkijkMax);
+    m.reis *= 1 - Math.min(D.RIKI.hangpadMax, D.RIKI.hangpad * (S.n.hangpad || 0));
     // Lomari: passief alleen als ingezet (niet onderweg); 100% in eigen district, anders 40% (Koro: overal 100%)
     for (const def of LM.L) {
       const l = S.lom?.[def.id], d = plek(S, def.id); if (!l || !d || geenGaven) continue;

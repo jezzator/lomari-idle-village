@@ -41,7 +41,7 @@ window.DATA = (() => {
     tikMin: 3,
     magieMax: 12,
     // Bouwtijd (deel B): een upgrade naar fase 2..5 duurt zo lang; één project tegelijk per district. Bouw blijft direct.
-    bouwSec: [60, 600, 3600, 14400, 28800, 57600, 86400], bouwTik: .01, bouwTikMin: 2,
+    bouwSec: [60, 600, 3600, 14400, 28800, 57600, 86400], bouwTik: .03, bouwTikMin: 3,
     // Dag en nacht (deel B): één etmaal duurt dagSec seconden, het laatste deel is nacht
     dagSec: 600, nachtDeel: .3, nachtProd: .8, nachtTik: 1.5,
     // Bosgebeurtenissen: elke gebSec een kans; alleen als je speelt, nooit offline
@@ -148,10 +148,12 @@ window.DATA = (() => {
   };
   const runeGroei = 1.6, runeFase = 3;
   // Bestedingen voor zeldzame grondstoffen
-  // Nevelzicht: een lopende fase-upgrade direct afmaken, 1 Nevelparel per begonnen kwartier dat nog over is.
+  // Nevelzicht: een lopende fase-upgrade direct afmaken, 2 Nevelparels per begonnen kwartier dat nog over is.
+  // Rikilari: Uitkijkplatform = vondstkans per stuk (tot uitkijkMax stuks), Hangpad = minder reistijd per stuk (tot hangpadMax).
+  const RIKI = { uitkijk: .004, uitkijkMax: 25, hangpad: .04, hangpadMax: .6 };
   // Nevelbad: een Lomari (onder Band 30) krijgt direct een Band-niveau; elke keer ×1,4 duurder, terug naar begin bij Hergroei.
   // Harszegel: verzegelt de rune van een gebouw. Hij werkt 1,5× zo sterk en blijft staan na Hergroei. Elke zegel ×1,5 duurder.
-  const NEVEL = { zichtSec: 900, bad: 10, badGroei: 1.4 };
+  const NEVEL = { zichtSec: 450, bad: 10, badGroei: 1.4 };
   const ZEGEL = { kost: 25, groei: 1.5, sterk: 1.5 };
   // Bosgebeurtenissen. doel = gebouwen die stil kunnen vallen; tev = tevredenheid in een district daalt; nacht = alleen 's nachts.
   // Een gebeurtenis kost nooit gebouwen of voorraad: hooguit valt een gebouw een paar minuten stil.
@@ -232,6 +234,8 @@ window.DATA = (() => {
     geode:     { naam: 'Zingende geode',    d: 'Voelari', p: { kristal: .1 }, k: { lianen: 2000, energie: 30, kristal: 20 }, w: 2 },
     lichtkr:   { naam: 'Lichtkring',        d: 'Voelari', o: { energie: 150 }, k: { bladeren: 300, kristal: 5 } },
     brug:      { naam: 'Touwbrug',          d: 'Rikilari', brug: true, k: { lianen: 300, hout: 200 } },
+    uitkijk:   { naam: 'Uitkijkplatform',   d: 'Rikilari', uitkijk: true, k: { hout: 2500, lianen: 1500, steen: 200 } },
+    hangpad:   { naam: 'Hangpad',           d: 'Rikilari', hangpad: true, k: { lianen: 1200, hout: 800 } },
     valrad:    { naam: 'Valwaterrad',       d: 'Valunari', p: { gereedschap: 2 }, k: { hout: 20000, steen: 5000 }, w: 2 },
     nevel:     { naam: 'Nevelvangers',      d: 'Valunari', p: { nevelparel: .006 }, k: { steen: 20000, gereedschap: 2000 }, w: 2 },
     harst:     { naam: 'Harstappers',       d: 'Kroveli', p: { kroonhars: .005 }, k: { hout: 80000, lianen: 20000 }, w: 2 },
@@ -411,5 +415,5 @@ window.DATA = (() => {
     { id: 'gm4', tak: 'Gemeenschap', extra: true, naam: 'Samen bouwen',    tekst: 'Upgrades naar een hogere fase 20% goedkoper', k: 100, eis: 'gm2', fx: [{ t: 'faseKost', x: .8 }] },
   ];
 
-  return { NEVEL, ZEGEL, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
+  return { RIKI, NEVEL, ZEGEL, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
 })();
