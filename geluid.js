@@ -39,9 +39,11 @@ window.GELUID = (() => {
     tocht: t => { noot(hz(55), t, 0.9, 0.14, 'triangle'); noot(hz(62), t + 0.2, 1.1, 0.12, 'triangle'); },
     bol: t => { noot(hz(88), t, 0.4, 0.1); noot(hz(93), t + 0.05, 0.5, 0.08); },
     help: t => hout(t, 1100, 0.2),
+    schat: t => { [0, 4, 7, 11].forEach((st, i) => noot(hz(81 + st), t + i * 0.07, 1.3, 0.09)); },
+    schatIn: t => { noot(hz(93), t, 0.9, 0.05); noot(hz(100), t + 0.08, 1.1, 0.04); },
   };
   // Dezelfde klank niet vaker dan nodig: veel tegelijk wordt rommelig.
-  const RUST = { tik: 0.05, help: 0.05, koop: 0.08, bouw: 0.1 };
+  const RUST = { tik: 0.05, help: 0.05, koop: 0.08, bouw: 0.1, schatIn: 20 };   // zeldzame vondst: hooguit eens per 20 s
   function speel(soort) {
     if (!aan || !KLANK[soort] || !start() || ctx.state === 'closed') return;
     const nu = ctx.currentTime; if (nu - (laatst[soort] || -9) < (RUST[soort] ?? 0.3)) return; laatst[soort] = nu;

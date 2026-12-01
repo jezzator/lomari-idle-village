@@ -66,6 +66,7 @@ function gebouwSvg(b, fase) {
 }
 
 // ---------- weergave ----------
+const schatOud = {};
 function balk() {
   const m = E.mods(S), R = E.rates(S, m);
   if (!$('#res').children.length) $('#res').innerHTML = E.RK.map(k => `<button class="rs" data-res="${k}" aria-label="${RES[k].naam}: waar komt het vandaan?"><span class="rn">${ico(k)}${RES[k].naam}</span>
@@ -76,6 +77,7 @@ function balk() {
     el.classList.toggle('vol', S.r[k] >= c * .999); el.classList.toggle('bijna', S.r[k] >= c * .9);
     el.querySelector('.vul i').style.width = Math.min(100, S.r[k] / c * 100) + '%';
     el.querySelector('.tijd').textContent = volTekst(S.r[k], c, net);
+    if (RES[k].zeldzaam) { el.classList.add('schat'); const h = Math.floor(S.r[k]); if (schatOud[k] !== undefined && h > schatOud[k]) { el.classList.toggle('glans', false); void el.offsetWidth; el.classList.toggle('glans', true); klank('schatIn'); } schatOud[k] = h; }
     el.querySelector('b').textContent = fmt(S.r[k]); el.querySelector('small').textContent = '/ ' + (innerWidth < 600 && c >= 1000 ? (c >= 1e6 ? fmt(c) : (c / 1000).toFixed(1).replace('.', ',') + 'K') : fmt(c));
     const em = el.querySelector('em'); em.textContent = `${net >= 0 ? '+' : ''}${fmtR(net)}/s`; em.className = net < 0 ? 'neg' : '';
   }
@@ -319,8 +321,11 @@ function bronwerkHTML() {
 }
 function tochtHTML(id, m) {
   const [naam, tekst] = D.RELIEK[id], n = S.reliek[id] || 0;
-  let h = n ? `<p class="gave"><b>Reliek:</b> ${naam} ${D.ROMEIN[n - 1]} · ${tekst} per trede${n >= D.RELIEK_MAX ? ' · vol' : ''}</p>` : '';
-  if (m.tocht && !S.lom[id].tocht) h += `<div class="rij">${Object.entries(D.TOCHT).map(([k, T]) => `<button class="knop klein" data-tocht="${id}:${k}" ${E.tochtKan(S, id) ? '' : 'disabled'}>${T.naam}</button>`).join('')}</div>`;
+  const kk = E.kernKost(S, id), t = S.lom[id].tocht;
+  let h = n ? `<p class="gave"><b>Reliek:</b> ${naam} ${D.ROMEIN[n - 1]} · ${tekst} per trede${n >= D.RELIEK_TOP ? ' · vol' : n >= D.RELIEK_MAX ? ' · tochten vol' : ''}</p>` : '';
+  if (kk !== null) h += `<button class="knop klein schatk" data-kern="${id}" title="Harskern: blijft na Hergroei">Harskern: naar ${D.ROMEIN[n]} · ${kk} Kroonhars</button>`;
+  if (t && S.open.includes('Valunari')) h += t.gids ? '<p class="nb">Parelgids mee: dubbele reliekkans.</p>' : `<button class="knop klein schatk" data-gids="${id}" title="Reliekkans ×2 en een kwartier eerder terug">Parelgids · ${E.gidsKost(S)} Nevelparels</button>`;
+  if (m.tocht && !t) h += `<div class="rij">${Object.entries(D.TOCHT).map(([k, T]) => `<button class="knop klein" data-tocht="${id}:${k}" ${E.tochtKan(S, id) ? '' : 'disabled'}>${T.naam}</button>`).join('')}</div>`;
   return h;
 }
 function paneelLomari() {
@@ -408,13 +413,18 @@ function beproefHTML(klaar) {
     return `<div class="up${heb ? ' heb' : ''}"><div><h3>${x.naam}</h3><p>${x.tekst}.</p><p class="eis">${heb ? 'Gehaald: ' : 'Beloning: '}${x.beloning}</p>${dicht && !heb ? '<p class="nb">Open als alle andere Beproevingen gehaald zijn.</p>' : ''}</div>${heb || nu === id || dicht ? '' : `<button class="knop klein" data-beproef="${id}" ${klaar ? '' : 'disabled'}>Hergroei hiermee</button>`}</div>`; }).join('');
   return h + (klaar ? '' : '<p class="nb">De knoppen werken zodra Hergroei beschikbaar is.</p>') + '</div>';
 }
+function gloedHTML() {
+  if (!S.open.includes('Lomaruun') && !S.gloed) return '';
+  const g = S.gloed || 0, vol = g >= E.gloedMax();
+  return `<p class="gave"><b>Gloedoffer:</b> ${g} Wortelgloed geofferd · Nova +${Math.round((E.gloedX(S) - 1) * 100)}%${vol ? ' · vol' : ''}</p>${vol ? '' : `<div class="rij"><button class="knop klein schatk" data-offer="1">Offer ${D.GLOED.per} Wortelgloed</button><button class="knop klein schatk" data-offer="alles">Offer alles</button></div><p class="nb">Elke ${D.GLOED.per} gloed +${D.GLOED.nova * 100}% Nova, tot +${D.GLOED.max * 100}%. Alleen voor deze Hergroei.</p>`}`;
+}
 function paneelStam() {
   const vrij = S.nova - S.novaUit, wacht = E.novaWacht(S), klaar = E.hergroeiKlaar(S);
   const bl = E.bonusLijst(S), pc = x => (x >= 10 ? '×' + fmt(x) : '+' + Math.round((x - 1) * 100).toLocaleString('nl-NL') + '%');
   let h = `<div class="kaart"><h2>Je bonussen</h2><p class="groot">Alle productie <b>${pc(bl.totaal)}</b></p>${bl.lijst.length ? `<table>${bl.lijst.map(([n, w, x]) => `<tr><td>${n} <small class="nb">${w}</small></td><td>${pc(x)}</td></tr>`).join('')}</table>` : '<p class="nb">Nog geen bonussen op alle productie.</p>'}</div>`;
   h += `<div class="kaart hg"><h2>Hergroei</h2>
     <p>Begin opnieuw voor Nova. Je houdt Nova, Sterrenstam en prestaties.</p>
-    ${klaar ? `<p class="groot">Nu <b id="wacht">${wacht}</b> Nova</p>${E.mods(S).veyra ? `<p>Veyra: deze ronde ${(wacht / Math.max(.1, (Date.now() - S.rondeStart) / 3600)).toFixed(2).replace('.', ',')} Nova per uur. Zolang dit stijgt, loont doorspelen.</p>` : ''}<button class="knop" id="hergroei">Hergroei</button>`
+    ${klaar ? `<p class="groot">Nu <b id="wacht">${wacht}</b> Nova</p>${E.mods(S).veyra ? `<p>Veyra: deze ronde ${(wacht / Math.max(.1, (Date.now() - S.rondeStart) / 3600)).toFixed(2).replace('.', ',')} Nova per uur. Zolang dit stijgt, loont doorspelen.</p>` : ''}${gloedHTML()}<button class="knop" id="hergroei">Hergroei</button>`
       : `<p class="nb">Flohara-energie deze ronde</p><div class="bar"><i id="ebar" style="width:${Math.min(100, S.energieTot / BAL.hergroeiEnergie * 100)}%"></i></div><small class="nb" id="etekst">${fmt(S.energieTot)} van ${fmt(BAL.hergroeiEnergie)}</small>`}
     <p class="nb" id="nwaarde">${novaRegel()}</p>${novaUitleg()}</div>${beproefHTML(klaar)}${jaarHTML()}<h2 class="cat"><span>✦</span>De Sterrenstam</h2><p class="intro">${vrij} Nova vrij · bonus +${Math.round(S.nova * BAL.novaPct * 100)}%</p>`;
   const takken = [...new Set(D.STAR.map(s => s.tak))];
@@ -482,7 +492,7 @@ function paneelInstel() {
 function maakSig() {
   return JSON.stringify([tab, sel, modus, tab === 'prest' ? S.tel : 0, S.dag?.doelen.map(d => d.op).join(), S.week?.op, S.kennis, S.n, S.fase, S.open, Object.keys(S.up).length, S.magie, S.amb, !!S.gaveAan, S.star, S.nova, S.novaUit,
     E.achAantal(S), E.hergroeiKlaar(S), GIDS.findIndex(g => !g.klaar()), S.instel.gidsUit, D.U.filter(u => E.eisOk(S, u.eis)).length,
-    Object.entries(S.lom).map(([k, l]) => k + (l.d || '') + l.band + (l.reis > 0) + (l.tocht?.soort || '')).join(), S.reliek, E.opTocht(S).length, S.bronwerk, S.beproef, S.beproefKlaar, S.jaar, S.vondsten.length, E.mods(S).verbanden.join(), S.geb.map(g => g.k).join(), E.isNacht(S), S.bouw.map(x => x.b).join(), S.rune, Object.values(S.lom).map(l => (l.boom || []).length).join()]);
+    Object.entries(S.lom).map(([k, l]) => k + (l.d || '') + l.band + (l.reis > 0) + (l.tocht?.soort || '') + (l.tocht?.gids ? 'g' : '')).join(), S.reliek, S.gloed, S.gids, E.opTocht(S).length, S.bronwerk, S.beproef, S.beproefKlaar, S.jaar, S.vondsten.length, E.mods(S).verbanden.join(), S.geb.map(g => g.k).join(), E.isNacht(S), S.bouw.map(x => x.b).join(), S.rune, Object.values(S.lom).map(l => (l.boom || []).length).join()]);
 }
 function render() {
   sig = maakSig();
@@ -517,6 +527,9 @@ function ververs() {
   $$('[data-ult]').forEach(el => el.disabled = !E.actKan(S, el.dataset.ult, true));
   $$('[data-doorbreek]').forEach(el => el.disabled = !E.doorbreekKan(S, el.dataset.doorbreek));
   $$('[data-bad]').forEach(el => el.disabled = !E.badKan(S, el.dataset.bad));
+  $$('[data-gids]').forEach(el => el.disabled = !E.gidsKan(S, el.dataset.gids));
+  $$('[data-kern]').forEach(el => el.disabled = !E.kernKan(S, el.dataset.kern));
+  $$('[data-offer]').forEach(el => el.disabled = S.r.wortelgloed < D.GLOED.per);
   $$('[data-zegel]').forEach(el => el.disabled = !E.zegelKan(S, el.dataset.zegel));
   $$('[data-zicht]').forEach(el => { const c = E.zichtKost(S, el.dataset.zicht); el.disabled = !(S.r.nevelparel >= c); const k = el.querySelector('[data-zichtk]'); if (k && isFinite(c)) k.textContent = c; });
   $$('[data-rune]').forEach(el => { const [b, r] = el.dataset.rune.split(':'); el.disabled = !E.kan(S, E.runeKost(S, r)); });
@@ -648,6 +661,9 @@ $('#paneel').addEventListener('click', e => {
   else if (d.tocht) { const [id, k] = d.tocht.split(':'); if (E.stuur(S, id, k)) { toast(`${E.lomDef(id).naam} vertrekt op een ${D.TOCHT[k].naam.toLowerCase()}`); E.tel(S, 'tocht'); klank('tocht'); after(); } }
   else if (d.doorbreek) { if (E.doorbreek(S, d.doorbreek)) { E.tel(S, 'doorbreek'); toast(`${E.lomDef(d.doorbreek).naam} bereikt Band ${S.lom[d.doorbreek].band}`); klank('upgrade'); after(); } }
   else if (d.knoop) { const [id, i] = d.knoop.split(':'); openBoom.add(id); if (E.koopKnoop(S, id, +i)) { toast(`${E.lomDef(id).naam} leert ${LM.BOOM[id][+i][0]}`); klank('upgrade'); after(); } }
+  else if (d.gids) { if (E.gids(S, d.gids)) { toast(`${E.lomDef(d.gids).naam} volgt de Parelgids: dubbele kans op een reliek`); klank('schat'); after(); } }
+  else if (d.kern) { if (E.harskern(S, d.kern)) { toast(`${D.RELIEK[d.kern][0]} groeit met Kroonhars naar ${D.ROMEIN[S.reliek[d.kern] - 1]}`); klank('schat'); after(); } }
+  else if (d.offer) { const v = E.offer(S, d.offer === 'alles'); if (v) { toast(`${v} Wortelgloed geofferd · Nova +${Math.round((E.gloedX(S) - 1) * 100)}%`); klank('schat'); after(); } }
   else if (d.bad) { if (E.nevelbad(S, d.bad)) { toast(`${E.lomDef(d.bad).naam} komt uit het Nevelbad: Band ${S.lom[d.bad].band}`); klank('upgrade'); after(); } }
   else if (d.zegel) { if (E.zegel(S, d.zegel)) { toast(`De rune van ${B[d.zegel].naam} is verzegeld met Kroonhars`); klank('upgrade'); after(); } }
   else if (d.zicht) { if (E.nevelzicht(S, d.zicht)) { klank('upgrade'); meldBouw(); } }

@@ -585,12 +585,26 @@ window.ENGINE = (() => {
   function terug(S, id, m) {
     const l = S.lom[id], T = D.TOCHT[l.tocht.soort], R = rates(S, m), buit = {};
     tel(S, 'tochtTot'); if (l.tocht.soort === 'ver') tel(S, 'verTot');
-    l.tocht = null;
+    const gids = !!l.tocht.gids; l.tocht = null;
     const thuis = LM.OPSLAG_D[lomDef(id).d] || [], soorten = thuis.length ? thuis : ['hout'];
     for (const k of soorten) if (R.prod[k] > 0) buit[k] = vul(S, k, R.prod[k] * T.sec * T.buit * m.tochtBuit, m, R);
     const n = S.reliek[id] || 0; let reliek = false;
-    if (n < D.RELIEK_MAX && !bep(S, 'thuis') && Math.random() < T.reliek) { S.reliek[id] = n + 1; reliek = true; }
+    if (n < D.RELIEK_MAX && !bep(S, 'thuis') && Math.random() < T.reliek * (gids ? D.GIDS.reliekX : 1)) { S.reliek[id] = n + 1; reliek = true; }
     return { t: 'tocht', id, soort: T.naam, buit, reliek, trede: S.reliek[id] || 0 };
+  }
+  // Parelgids (Nevelparels), Harskern (Kroonhars) en Gloedoffer (Wortelgloed)
+  const gidsKost = S => Math.ceil(D.GIDS.kost * D.GIDS.groei ** (S.gids || 0));
+  const gidsKan = (S, id) => { const t = S.lom[id]?.tocht; return !!t && !t.gids && S.r.nevelparel >= gidsKost(S); };
+  function gids(S, id) { if (!gidsKan(S, id)) return false; S.r.nevelparel -= gidsKost(S); S.gids = (S.gids || 0) + 1; const t = S.lom[id].tocht; t.gids = true; t.over = Math.max(1, t.over - D.GIDS.sec); return true; }
+  const kernKost = (S, id) => { const n = S.reliek?.[id] || 0; return n >= D.RELIEK_MAX && n < D.RELIEK_TOP ? D.HARSKERN[n - D.RELIEK_MAX] : null; };
+  const kernKan = (S, id) => { const k = kernKost(S, id); return k !== null && S.r.kroonhars >= k; };
+  function harskern(S, id) { if (!kernKan(S, id)) return false; S.r.kroonhars -= kernKost(S, id); S.reliek[id]++; return true; }
+  const gloedMax = () => Math.round(D.GLOED.max / D.GLOED.nova) * D.GLOED.per;
+  const gloedX = S => 1 + Math.min(D.GLOED.max, Math.floor((S.gloed || 0) / D.GLOED.per) * D.GLOED.nova);
+  function offer(S, alles) {
+    const ruimte = gloedMax() - (S.gloed || 0), heb = Math.floor(S.r.wortelgloed / D.GLOED.per) * D.GLOED.per;
+    const v = Math.min(ruimte, alles ? heb : D.GLOED.per); if (!(v > 0) || S.r.wortelgloed < v) return 0;
+    S.r.wortelgloed -= v; S.gloed = (S.gloed || 0) + v; return v;
   }
   // Bronwerk: zeldzame grondstoffen inleggen in De oude bron (fase 5). Ingelegd blijft bewaard, ook na Hergroei.
   const bronwerkOpen = S => !!S.n.oudebron && S.fase.oudebron >= 5 && (S.bronwerk?.t || 0) < D.BRONWERK.max;
@@ -715,7 +729,7 @@ window.ENGINE = (() => {
 
   // ---------- Hergroei ----------
   const hergroeiKlaar = S => S.energieTot >= BAL.hergroeiEnergie;
-  const novaWacht = S => hergroeiKlaar(S) ? Math.floor(D.novaFormule(S.earned) * mods(S).novaX) : 0;
+  const novaWacht = S => hergroeiKlaar(S) ? Math.floor(D.novaFormule(S.earned) * mods(S).novaX * gloedX(S)) : 0;
   const beproefOpen = S => S.runs >= D.BEPROEF_VANAF;
   // De lange winter (slotproef): pas te kiezen als alle andere Beproevingen gehaald zijn
   const slotOpen = S => Object.keys(D.BEPROEF).every(id => D.BEPROEF[id].slot || S.beproefKlaar?.[id]);
@@ -771,7 +785,7 @@ window.ENGINE = (() => {
     waardeRate, perStuk, tikWaarde, offlineInfo: S => { const m = mods(S); return { rend: Math.min(BAL.offlineMax, BAL.offlineRendement + m.offlineEff), limiet: Math.min(24, m.offline), manden: !!(m.nachtmanden && autoAan(S, 'verzamel', m)) }; }, globaal: S => globaal(S, mods(S)), bedden: S => bedden(S, mods(S)), banen, totaal, achAantal,
     lomDef, plek, wijs, lomTick, kiesVondst, vangBol, xpNodig, eisLomOk: (S, e) => eisLomOk(S, e, mods(S)), eisLomTekst,
     jaarKlaar, jaarWacht, jaarring, beproefOpen, beproefKan, slotOpen, bronwerkOpen, leg, actKan, gebruik, doorbreekKan, doorbreek, opTocht, tochtKan: (S, id) => tochtKan(S, id), stuur,
-    runeKost: (S, r) => runeKost(S, r, mods(S)), zetRune, zegelKost, zegelKan, zegel, zichtKost, nevelzicht, badKost, badKan, nevelbad, punten, boomKan, koopKnoop,
+    runeKost: (S, r) => runeKost(S, r, mods(S)), zetRune, zegelKost, zegelKan, zegel, zichtKost, nevelzicht, badKost, badKan, nevelbad, gidsKost, gidsKan, gids, kernKost, kernKan, harskern, gloedMax, gloedX, offer, punten, boomKan, koopKnoop,
     wereld, help, dagInfo, isNacht, bouwBezig, bouwTijd: (S, b) => bouwTijd(S, b, mods(S)), helpBouw,
     tevredenheid: (S, d) => tevredenheid(S, d, mods(S)), verbindingen, verbandActief: (S, v) => { const m = mods(S); return m.verbanden.includes(v.id); }, inDistrict };
 })();

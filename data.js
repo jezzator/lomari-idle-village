@@ -164,6 +164,12 @@ window.DATA = (() => {
   // Harszegel: verzegelt de rune van een gebouw. Hij werkt 1,5× zo sterk en blijft staan na Hergroei. Elke zegel ×1,5 duurder.
   const NEVEL = { zichtSec: 450, bad: 10, badGroei: 1.4 };
   const ZEGEL = { kost: 25, groei: 1.5, sterk: 1.5 };
+  // Parelgids: Nevelparels meegeven aan een Lomari op tocht. Reliekkans ×2 en een kwartier eerder terug. ×1,3 duurder per keer, terug bij Hergroei.
+  // Harskern: een reliek op trede 5 met Kroonhars verder laten groeien naar 6 en 7. Blijft na Hergroei.
+  // Gloedoffer: Wortelgloed offeren vóór de Hergroei. Elke 10 gloed +2% Nova, tot +30%. Het offer telt alleen voor deze ronde.
+  const GIDS = { kost: 15, groei: 1.3, reliekX: 2, sec: 900 };
+  const HARSKERN = [80, 200], RELIEK_TOP = RELIEK_MAX + HARSKERN.length;
+  const GLOED = { per: 10, nova: .02, max: .3 };
   // Bosgebeurtenissen. doel = gebouwen die stil kunnen vallen; tev = tevredenheid in een district daalt; nacht = alleen 's nachts.
   // Een gebeurtenis kost nooit gebouwen of voorraad: hooguit valt een gebouw een paar minuten stil.
   const GEB = {
@@ -426,5 +432,5 @@ window.DATA = (() => {
     { id: 'gm4', tak: 'Gemeenschap', extra: true, naam: 'Samen bouwen',    tekst: 'Upgrades naar een hogere fase 20% goedkoper', k: 100, eis: 'gm2', fx: [{ t: 'faseKost', x: .8 }] },
   ];
 
-  return { RIKI, NEVEL, ZEGEL, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
+  return { RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
 })();
