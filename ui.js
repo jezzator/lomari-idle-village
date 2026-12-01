@@ -286,9 +286,9 @@ function paneelUpgrades() {
 function boomHTML(id) {
   const l = S.lom[id], p = E.punten(S, id), heb = l.boom || [];
   return `<details class="boom"${openBoom.has(id) ? ' open' : ''} data-boom="${id}"><summary>Upgradeboom · ${p} ${p === 1 ? 'punt' : 'punten'} vrij</summary>` + LM.BOOM[id].map(([naam, tekst], i) => {
-    const st = heb.includes(i) ? 'heb' : E.boomKan(S, id, i) ? 'kan' : 'slot', sl = i === LM.SLEUTEL;
-    const k = `${LM.BOOM_KOST[i]} ${LM.BOOM_KOST[i] === 1 ? 'punt' : 'punten'}${sl ? ` + ${LM.SLEUTEL_PAREL} Nevelparels` : ''}`;
-    return `<div class="knoop ${st}${sl ? ' sleutel' : ''}"><div><b>${st === 'heb' ? '✓ ' : ''}${naam}</b>${sl ? ' <small>sleutelknoop</small>' : ''}<br><small>${tekst}${st === 'heb' ? '' : ' · ' + k}</small></div>${st === 'heb' ? '' : `<button class="knop klein" data-knoop="${id}:${i}" ${st === 'kan' ? '' : 'disabled'}>Leer</button>`}</div>`;
+    const st = heb.includes(i) ? 'heb' : E.boomKan(S, id, i) ? 'kan' : 'slot', sl = i === LM.SLEUTEL, ms = i === LM.MEESTER;
+    const k = `${LM.BOOM_KOST[i]} ${LM.BOOM_KOST[i] === 1 ? 'punt' : 'punten'}${sl ? ` + ${LM.SLEUTEL_PAREL} Nevelparels` : ''}${ms ? ` + ${LM.MEESTER_GLOED} Wortelgloed` : ''}`;
+    return `<div class="knoop ${st}${sl || ms ? ' sleutel' : ''}"><div><b>${st === 'heb' ? '✓ ' : ''}${naam}</b>${sl ? ' <small>sleutelknoop</small>' : ms ? ' <small>meesterknoop</small>' : ''}<br><small>${tekst}${st === 'heb' ? '' : ' · ' + k}</small></div>${st === 'heb' ? '' : `<button class="knop klein" data-knoop="${id}:${i}" ${st === 'kan' ? '' : 'disabled'}>Leer</button>`}</div>`;
   }).join('') + '</details>';
 }
 const openBoom = new Set();

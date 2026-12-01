@@ -43,46 +43,65 @@ window.LOM = (() => {
       eis: { energie: 100000 }, pasTekst: L => `Flohara-energie +${2 * L}% · toont de beste Hergroei`, pas: L => [{ t: 'prod', res: 'energie', x: 1 + .02 * L }, { t: 'veyra' }] },
   ];
 
-  // Upgradebomen (deel B): elke Band geeft 1 punt voor die Lomari. Knoop 4 is de sleutelknoop en kost ook Nevelparels.
+  // Upgradebomen (deel B): elke Band geeft 1 punt voor die Lomari. Knoop 4 is de sleutelknoop en kost ook Nevelparels;
+  // knoop 8 is de meesterknoop en kost ook Wortelgloed. De hele boom kost 50 punten (= Band 50).
   // Knopen gelden altijd (ook als de Lomari vrij is) en blijven na Hergroei, net als de Band.
-  const BOOM_KOST = [1, 2, 3, 5, 8], SLEUTEL = 3, SLEUTEL_PAREL = 5;
+  const BOOM_KOST = [1, 2, 3, 5, 8, 8, 10, 13], SLEUTEL = 3, SLEUTEL_PAREL = 5, MEESTER = 7, MEESTER_GLOED = 5;
   const BOOM = {
     melo:   [['Scherpe neus', 'Vondstkans +1%', [{ t: 'vondst', plus: .01 }]], ['Oude kaarten', 'Vondsten +20% vaker', [{ t: 'vondstX', x: 1.2 }]], ['Korte paden', 'Reistijd −20%', [{ t: 'reis', x: .8 }]],
-             ['Verborgen gangen', 'Vondsten +50% vaker', [{ t: 'vondstX', x: 1.5 }]], ['Gids van Dorukha', 'Dorukha +15% productie', [{ t: 'prod', d: 'Dorukha', x: 1.15 }]]],
+             ['Verborgen gangen', 'Vondsten +50% vaker', [{ t: 'vondstX', x: 1.5 }]], ['Gids van Dorukha', 'Dorukha +15% productie', [{ t: 'prod', d: 'Dorukha', x: 1.15 }]],
+             ['Speurdersblik', 'Vondstkans +2%', [{ t: 'vondst', plus: .02 }]], ['Kaartlezer', 'Reistijd −20%', [{ t: 'reis', x: .8 }]], ['Zeven paden', 'Vondsten ×2', [{ t: 'vondstX', x: 2 }]]],
     tiku:   [['Vlugge handen', 'Verzamelen +25%', [{ t: 'verzamel', x: 1.25 }]], ['Snelle aanvoer', 'Bouwtijd −10%', [{ t: 'bouwX', x: .9 }]], ['Renner', 'Reistijd −25%', [{ t: 'reis', x: .75 }]],
-             ['Bliksemsnel', 'Elke tik +50%', [{ t: 'tikX', x: 1.5 }]], ['Bouwritme', 'Bouwtijd nog eens −15%', [{ t: 'bouwX', x: .85 }]]],
+             ['Bliksemsnel', 'Elke tik +50%', [{ t: 'tikX', x: 1.5 }]], ['Bouwritme', 'Bouwtijd nog eens −15%', [{ t: 'bouwX', x: .85 }]],
+             ['Lichtvoetig', 'Verzamelen +50%', [{ t: 'verzamel', x: 1.5 }]], ['Wervelwind', 'Bouwtijd −15%', [{ t: 'bouwX', x: .85 }]], ['Bliksemhand', 'Elke tik ×2', [{ t: 'tikX', x: 2 }]]],
     beki:   [['Bladzorg', 'Bladeren +15%', [{ t: 'prod', res: 'bladeren', x: 1.15 }]], ['Bessenhand', 'Voedsel +15%', [{ t: 'prod', res: 'voedsel', x: 1.15 }]], ['Rankenlied', 'Lianen +15%', [{ t: 'prod', res: 'lianen', x: 1.15 }]],
-             ['Bloeiend Lomavii', 'Lomavii +30% productie', [{ t: 'prod', d: 'Lomavii', x: 1.3 }]], ['Volle tafel', 'Onderhoud −10%', [{ t: 'onderhoud', x: .9 }]]],
+             ['Bloeiend Lomavii', 'Lomavii +30% productie', [{ t: 'prod', d: 'Lomavii', x: 1.3 }]], ['Volle tafel', 'Onderhoud −10%', [{ t: 'onderhoud', x: .9 }]],
+             ['Bloesemhand', 'Bladeren, lianen en voedsel +20%', ['bladeren', 'lianen', 'voedsel'].map(res => ({ t: 'prod', res, x: 1.2 }))], ['Groene golf', 'Lomavii +40% productie', [{ t: 'prod', d: 'Lomavii', x: 1.4 }]], ['Hart van het woud', 'Alle productie +10%', [{ t: 'alles', x: 1.1 }]]],
     koro:   [['Stevige rekken', 'Houtopslag +25%', [{ t: 'capRes', res: 'hout', x: 1.25 }]], ['Harde kelders', 'Steenopslag +25%', [{ t: 'capRes', res: 'steen', x: 1.25 }]], ['Versterkte wanden', 'Alle opslag +10%', [{ t: 'opslag', x: 1.1 }]],
-             ['Gehard materiaal', 'Hout en steen in prijzen −10%', [{ t: 'kostRes', res: ['hout', 'steen'], x: .9 }]], ['Draagkracht', 'Alle opslag nog eens +15%', [{ t: 'opslag', x: 1.15 }]]],
+             ['Gehard materiaal', 'Hout en steen in prijzen −10%', [{ t: 'kostRes', res: ['hout', 'steen'], x: .9 }]], ['Draagkracht', 'Alle opslag nog eens +15%', [{ t: 'opslag', x: 1.15 }]],
+             ['Diepe kelders', 'Alle opslag +20%', [{ t: 'opslag', x: 1.2 }]], ['Gehard woud', 'Hout en steen in prijzen nog eens −10%', [{ t: 'kostRes', res: ['hout', 'steen'], x: .9 }]], ['Steunpilaar', 'Alle opslag ×1,5', [{ t: 'opslag', x: 1.5 }]]],
     varo:   [['Stille hamer', 'Steen +15%', [{ t: 'prod', res: 'steen', x: 1.15 }]], ['Vroege waarschuwing', 'Kans op instortingen −30%', [{ t: 'gebKansT', id: 'instorting', x: .7 }]], ['Kristalader', 'Kristallen +10%', [{ t: 'prod', res: 'kristal', x: 1.1 }]],
-             ['Diepe gangen', 'Dorukha +30% productie', [{ t: 'prod', d: 'Dorukha', x: 1.3 }]], ['Geslepen nissen', 'Kristalopslag +25%', [{ t: 'capRes', res: 'kristal', x: 1.25 }]]],
+             ['Diepe gangen', 'Dorukha +30% productie', [{ t: 'prod', d: 'Dorukha', x: 1.3 }]], ['Geslepen nissen', 'Kristalopslag +25%', [{ t: 'capRes', res: 'kristal', x: 1.25 }]],
+             ['Breuklijnen', 'Steen +25%', [{ t: 'prod', res: 'steen', x: 1.25 }]], ['Kristalgrot', 'Kristallen +20%', [{ t: 'prod', res: 'kristal', x: 1.2 }]], ['Hart van de berg', 'Dorukha +50% productie · geen instortingen', [{ t: 'prod', d: 'Dorukha', x: 1.5 }, { t: 'geenGeb', id: 'instorting' }]]],
     piko:   [['Lang licht', 'Lichtbollen blijven 25% langer', [{ t: 'lichtX', duur: 1.25, x: 1 }]], ['Helder licht', 'Lichtbollen +25% buit', [{ t: 'lichtX', duur: 1, x: 1.25 }]], ['Lantaarns', "'s Nachts +3 tevredenheid", [{ t: 'nachtTev', plus: 3 }]],
-             ['Dwaallicht', 'Lichtbollen 50% langer en +50% buit', [{ t: 'lichtX', duur: 1.5, x: 1.5 }]], ['Nachtgloed', "'s Nachts productie +5%", [{ t: 'nacht', plus: .05 }]]],
+             ['Dwaallicht', 'Lichtbollen 50% langer en +50% buit', [{ t: 'lichtX', duur: 1.5, x: 1.5 }]], ['Nachtgloed', "'s Nachts productie +5%", [{ t: 'nacht', plus: .05 }]],
+             ['Vuurvliegjes', 'Lichtbollen 25% vaker', [{ t: 'lichtVaak', x: 1.25 }]], ['Feestlicht', 'Lichtbollen +50% buit', [{ t: 'lichtX', duur: 1, x: 1.5 }]], ['Sterrenregen', "'s Nachts productie +10% en +5 tevredenheid", [{ t: 'nacht', plus: .1 }, { t: 'nachtTev', plus: 5 }]]],
     brakka: [['Sterke armen', 'Hout +10%', [{ t: 'prod', res: 'hout', x: 1.1 }]], ['Zware tillers', 'Fase 3 tot 5 −5% kosten', [{ t: 'faseHoog', x: .95 }]], ['Steenbreker', 'Steen +10%', [{ t: 'prod', res: 'steen', x: 1.1 }]],
-             ['Bouwploeg', 'Bouwtijd in Takelom −20%', [{ t: 'bouwD', d: 'Takelom', x: .8 }]], ['Krachtpatser', 'Elke tik +20%', [{ t: 'tikX', x: 1.2 }]]],
+             ['Bouwploeg', 'Bouwtijd in Takelom −20%', [{ t: 'bouwD', d: 'Takelom', x: .8 }]], ['Krachtpatser', 'Elke tik +20%', [{ t: 'tikX', x: 1.2 }]],
+             ['Houthakker', 'Hout +20%', [{ t: 'prod', res: 'hout', x: 1.2 }]], ['Rotsklover', 'Steen +20%', [{ t: 'prod', res: 'steen', x: 1.2 }]], ['Reuzenkracht', 'Fase 3 tot 5 −15% kosten · elke tik +50%', [{ t: 'faseHoog', x: .85 }, { t: 'tikX', x: 1.5 }]]],
     sora:   [['Luisterend oor', 'Moloro +3 tevredenheid', [{ t: 'tev', d: 'Moloro', plus: 3 }]], ['Ruimte voor iedereen', 'Drukte-grens +1', [{ t: 'drukte', plus: 1 }]], ['Troost', 'Tevredenheid herstelt 50% sneller', [{ t: 'tevHerstel', x: 1.5 }]],
-             ['Gedeeld gevoel', 'Verband-bonussen +10%', [{ t: 'verband', plus: .1 }]], ['Avondrust', "'s Nachts +5 tevredenheid", [{ t: 'nachtTev', plus: 5 }]]],
+             ['Gedeeld gevoel', 'Verband-bonussen +10%', [{ t: 'verband', plus: .1 }]], ['Avondrust', "'s Nachts +5 tevredenheid", [{ t: 'nachtTev', plus: 5 }]],
+             ['Rustplek', 'Drukte-grens +1', [{ t: 'drukte', plus: 1 }]], ['Zachte stem', 'Alle districten +3 tevredenheid', [{ t: 'tevAlle', plus: 3 }]], ['Hart van Moloro', 'Moloro +40% productie · Verband-bonussen +10%', [{ t: 'prod', d: 'Moloro', x: 1.4 }, { t: 'verband', plus: .1 }]]],
     liri:   [['Zachte zorg', 'Gebeurtenissen 10% korter', [{ t: 'herstel', x: .9 }]], ['Gezonde maaltijd', 'Onderhoud −5%', [{ t: 'onderhoud', x: .95 }]], ['Plantenkennis', 'Kans op plagen −30%', [{ t: 'gebKansT', id: 'plaag', x: .7 }]],
-             ['Helende handen', 'Gebeurtenissen 25% korter', [{ t: 'herstel', x: .75 }]], ['Gevoed dorp', 'Onderhoud nog eens −10%', [{ t: 'onderhoud', x: .9 }]]],
+             ['Helende handen', 'Gebeurtenissen 25% korter', [{ t: 'herstel', x: .75 }]], ['Gevoed dorp', 'Onderhoud nog eens −10%', [{ t: 'onderhoud', x: .9 }]],
+             ['Kruidenkennis', 'Kans op plagen nog eens −50%', [{ t: 'gebKansT', id: 'plaag', x: .5 }]], ['Sterke wortels', 'Onderhoud −10%', [{ t: 'onderhoud', x: .9 }]], ['Levensbron', 'Gebeurtenissen half zo lang · schade maximaal de helft', [{ t: 'herstel', x: .5 }, { t: 'schild' }]]],
     niko:   [['Wachtronde', 'Kans op bosgebeurtenissen −10%', [{ t: 'gebKans', x: .9 }]], ['Stormscherm', 'Kans op stormen −30%', [{ t: 'gebKansT', id: 'storm', x: .7 }]], ['Snelle hulp', 'Gebeurtenissen 10% korter', [{ t: 'herstel', x: .9 }]],
-             ['Energieveld', 'Kans op bosgebeurtenissen −20%', [{ t: 'gebKans', x: .8 }]], ['Veilige wegen', 'Elke verbinding +0,5%', [{ t: 'verbind', plus: .005 }]]],
+             ['Energieveld', 'Kans op bosgebeurtenissen −20%', [{ t: 'gebKans', x: .8 }]], ['Veilige wegen', 'Elke verbinding +0,5%', [{ t: 'verbind', plus: .005 }]],
+             ['Wachtvuur', 'Kans op bosgebeurtenissen −15%', [{ t: 'gebKans', x: .85 }]], ['Stormwal', 'Kans op stormen −50%', [{ t: 'gebKansT', id: 'storm', x: .5 }]], ['Beschermveld', 'Kans op bosgebeurtenissen −20% · schade maximaal de helft', [{ t: 'gebKans', x: .8 }, { t: 'schild' }]]],
     nira:   [['Zuinige stroom', 'Ketens verbruiken −5% input', [{ t: 'ketenIn', x: .95 }]], ['Waterkracht', 'Gereedschap +10%', [{ t: 'prod', res: 'gereedschap', x: 1.1 }]], ['Met de stroom mee', 'Reistijd −15%', [{ t: 'reis', x: .85 }]],
-             ['Hart van Valunari', 'Valunari +30% productie', [{ t: 'prod', d: 'Valunari', x: 1.3 }]], ['Heldere bron', 'Ketens verbruiken nog eens −10%', [{ t: 'ketenIn', x: .9 }]]],
+             ['Hart van Valunari', 'Valunari +30% productie', [{ t: 'prod', d: 'Valunari', x: 1.3 }]], ['Heldere bron', 'Ketens verbruiken nog eens −10%', [{ t: 'ketenIn', x: .9 }]],
+             ['Diepe stroom', 'Ketens verbruiken −10% input', [{ t: 'ketenIn', x: .9 }]], ['Riviergang', 'Reistijd −20%', [{ t: 'reis', x: .8 }]], ['Bron van Valunari', 'Valunari +40% productie · ketens nog eens −15% input', [{ t: 'prod', d: 'Valunari', x: 1.4 }, { t: 'ketenIn', x: .85 }]]],
     ori:    [['Oude lessen', 'Upgrades −5%', [{ t: 'upKost', x: .95 }]], ['Echo van magie', 'Magische upgrades −5% energie', [{ t: 'magieE', x: .95 }]], ['Herinnering', 'Hergroei +3% Nova', [{ t: 'nova', x: 1.03 }]],
-             ['Wat de boom onthoudt', 'Hergroei +7% Nova', [{ t: 'nova', x: 1.07 }]], ['Gebundelde kennis', 'Upgrades nog eens −10%', [{ t: 'upKost', x: .9 }]]],
+             ['Wat de boom onthoudt', 'Hergroei +7% Nova', [{ t: 'nova', x: 1.07 }]], ['Gebundelde kennis', 'Upgrades nog eens −10%', [{ t: 'upKost', x: .9 }]],
+             ['Oude wijsheid', 'Upgrades −10%', [{ t: 'upKost', x: .9 }]], ['Echo van de bron', 'Magische upgrades −10% energie', [{ t: 'magieE', x: .9 }]], ['Geheugen van de boom', 'Hergroei +15% Nova', [{ t: 'nova', x: 1.15 }]]],
     droki:  [['Handige vondst', 'Gereedschap +15%', [{ t: 'prod', res: 'gereedschap', x: 1.15 }]], ['Zwevende rekken', 'Gereedschapsopslag +25%', [{ t: 'capRes', res: 'gereedschap', x: 1.25 }]], ['Slimme mallen', 'Ketens verbruiken −5% input', [{ t: 'ketenIn', x: .95 }]],
-             ['Uitvinderswerkplaats', 'Frikto +30% productie', [{ t: 'prod', d: 'Frikto', x: 1.3 }]], ['Zwevend gereedschap', 'Bouwtijd in Frikto −20%', [{ t: 'bouwD', d: 'Frikto', x: .8 }]]],
+             ['Uitvinderswerkplaats', 'Frikto +30% productie', [{ t: 'prod', d: 'Frikto', x: 1.3 }]], ['Zwevend gereedschap', 'Bouwtijd in Frikto −20%', [{ t: 'bouwD', d: 'Frikto', x: .8 }]],
+             ['Vliegende hamers', 'Gereedschap +25%', [{ t: 'prod', res: 'gereedschap', x: 1.25 }]], ['Uitvindersgeest', 'Ketens verbruiken −10% input', [{ t: 'ketenIn', x: .9 }]], ['Meesterwerk', 'Frikto +50% productie · bouwtijd −10%', [{ t: 'prod', d: 'Frikto', x: 1.5 }, { t: 'bouwX', x: .9 }]]],
     seli:   [['Open armen', 'Drukte-grens +1', [{ t: 'drukte', plus: 1 }]], ['Bindend lied', 'Verband-bonussen +5%', [{ t: 'verband', plus: .05 }]], ['Kring van vrede', 'Voelari +5 tevredenheid', [{ t: 'tev', d: 'Voelari', plus: 5 }]],
-             ['Hart van het dorp', 'Verband-bonussen +10%', [{ t: 'verband', plus: .1 }]], ['Bruggenbouwer', 'Elke verbinding +0,5%', [{ t: 'verbind', plus: .005 }]]],
+             ['Hart van het dorp', 'Verband-bonussen +10%', [{ t: 'verband', plus: .1 }]], ['Bruggenbouwer', 'Elke verbinding +0,5%', [{ t: 'verbind', plus: .005 }]],
+             ['Verbonden', 'Drukte-grens +1', [{ t: 'drukte', plus: 1 }]], ['Kringlied', 'Verband-bonussen +10%', [{ t: 'verband', plus: .1 }]], ['Eén dorp', 'Verband-bonussen +20% · alle districten +5 tevredenheid', [{ t: 'verband', plus: .2 }, { t: 'tevAlle', plus: 5 }]]],
     elomi:  [['Patroonlezer', 'Kristallen +10%', [{ t: 'prod', res: 'kristal', x: 1.1 }]], ['Runenschrift', 'Runen −10% kristallen', [{ t: 'runeKost', x: .9 }]], ['Harmonie', 'Magische upgrades −5% energie', [{ t: 'magieE', x: .95 }]],
-             ['Oud symbool', 'Runen −20% kristallen', [{ t: 'runeKost', x: .8 }]], ['Kristalzang', 'Kristallen +20%', [{ t: 'prod', res: 'kristal', x: 1.2 }]]],
+             ['Oud symbool', 'Runen −20% kristallen', [{ t: 'runeKost', x: .8 }]], ['Kristalzang', 'Kristallen +20%', [{ t: 'prod', res: 'kristal', x: 1.2 }]],
+             ['Runenmeester', 'Runen −15% kristallen', [{ t: 'runeKost', x: .85 }]], ['Patroonzang', 'Kristallen +25%', [{ t: 'prod', res: 'kristal', x: 1.25 }]], ['Oude taal', 'Voelari +30% productie · magische upgrades −15% energie', [{ t: 'prod', d: 'Voelari', x: 1.3 }, { t: 'magieE', x: .85 }]]],
     yomi:   [['Nachtwacht', 'Offline-opbrengst +5%', [{ t: 'offlineEff', plus: .05 }]], ['Ogen in het donker', "'s Nachts productie +5%", [{ t: 'nacht', plus: .05 }]], ['Schaduwspoor', 'Vondstkans +1%', [{ t: 'vondst', plus: .01 }]],
-             ['Lange nacht', 'Offline-limiet +2 uur', [{ t: 'offline', uren: 2 }]], ['Stille uren', 'Offline-opbrengst +10%', [{ t: 'offlineEff', plus: .1 }]]],
+             ['Lange nacht', 'Offline-limiet +2 uur', [{ t: 'offline', uren: 2 }]], ['Stille uren', 'Offline-opbrengst +10%', [{ t: 'offlineEff', plus: .1 }]],
+             ['Schemerwerk', "'s Nachts productie +5%", [{ t: 'nacht', plus: .05 }]], ['Lange schaduw', 'Offline-limiet +3 uur', [{ t: 'offline', uren: 3 }]], ['Nachtwaker', 'Offline-opbrengst +20%', [{ t: 'offlineEff', plus: .2 }]]],
     kavo:   [['Doorsteek', 'Reistijd −25%', [{ t: 'reis', x: .75 }]], ['Open doorgang', 'Elke verbinding +0,3%', [{ t: 'verbind', plus: .003 }]], ['Vrije blik', 'Vondstkans +1%', [{ t: 'vondst', plus: .01 }]],
-             ['Wijde wereld', 'Elke verbinding +0,5%', [{ t: 'verbind', plus: .005 }]], ['Overal thuis', 'Reistijd nog eens −40%', [{ t: 'reis', x: .6 }]]],
+             ['Wijde wereld', 'Elke verbinding +0,5%', [{ t: 'verbind', plus: .005 }]], ['Overal thuis', 'Reistijd nog eens −40%', [{ t: 'reis', x: .6 }]],
+             ['Kortere wegen', 'Reistijd −25%', [{ t: 'reis', x: .75 }]], ['Overal welkom', 'Elke verbinding +0,5%', [{ t: 'verbind', plus: .005 }]], ['Open wereld', 'Ontdekte gebieden direct verbonden · elke verbinding +1%', [{ t: 'openWegen' }, { t: 'verbind', plus: .01 }]]],
     veyra:  [['Bronvoeler', 'Flohara-energie +10%', [{ t: 'prod', res: 'energie', x: 1.1 }]], ['Stille stroom', 'Offline Flohara-energie +15%', [{ t: 'offlineEnergie', x: 1.15 }]], ['Oude stem', 'Magische upgrades −5% energie', [{ t: 'magieE', x: .95 }]],
-             ['Wortelkennis', 'Hergroei +5% Nova', [{ t: 'nova', x: 1.05 }]], ['Volle bron', 'Flohara-energie +20%', [{ t: 'prod', res: 'energie', x: 1.2 }]]],
+             ['Wortelkennis', 'Hergroei +5% Nova', [{ t: 'nova', x: 1.05 }]], ['Volle bron', 'Flohara-energie +20%', [{ t: 'prod', res: 'energie', x: 1.2 }]],
+             ['Bronwater', 'Flohara-energie +25%', [{ t: 'prod', res: 'energie', x: 1.25 }]], ['Diepe bron', 'Offline Flohara-energie +25%', [{ t: 'offlineEnergie', x: 1.25 }]], ['Oerbron', 'Hergroei +10% Nova · Flohara-energie +30%', [{ t: 'nova', x: 1.1 }, { t: 'prod', res: 'energie', x: 1.3 }]]],
   };
 
   // Actieve vaardigheden (deel B): alleen als de Lomari is ingezet. fx = tijdelijk effect (duur s), direct = gebeurt meteen.
@@ -157,5 +176,5 @@ window.LOM = (() => {
     verbindPct: .01, vondstSec: 600, vondstMax: 3, vondstBuitSec: 7200, vondstBonus: .01,
     lichtDuur: 20, lichtBuitSec: 30,
   };
-  return { ACT, ULT_DIRECT, BOOM, BOOM_KOST, SLEUTEL, SLEUTEL_PAREL, L, V, VERB, VERB_GRATIS, OPSLAG_D, CFG };
+  return { ACT, ULT_DIRECT, BOOM, BOOM_KOST, SLEUTEL, SLEUTEL_PAREL, MEESTER, MEESTER_GLOED, L, V, VERB, VERB_GRATIS, OPSLAG_D, CFG };
 })();

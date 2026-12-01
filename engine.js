@@ -336,11 +336,13 @@ window.ENGINE = (() => {
     const l = S.lom[id]; if (!l || (l.boom || []).includes(i)) return false;
     if (i > 0 && !(l.boom || []).includes(i - 1)) return false;
     if (punten(S, id) < LM.BOOM_KOST[i]) return false;
+    if (i === LM.MEESTER && !(S.r.wortelgloed >= LM.MEESTER_GLOED)) return false;
     return i !== LM.SLEUTEL || S.r.nevelparel >= LM.SLEUTEL_PAREL;
   }
   function koopKnoop(S, id, i) {
     if (!boomKan(S, id, i)) return false;
     if (i === LM.SLEUTEL) S.r.nevelparel -= LM.SLEUTEL_PAREL;
+    if (i === LM.MEESTER) S.r.wortelgloed -= LM.MEESTER_GLOED;
     (S.lom[id].boom = S.lom[id].boom || []).push(i); return true;
   }
   // ---------- Gaven van het woud ----------
