@@ -402,8 +402,10 @@ function beproefHTML(klaar) {
   let h = `<div class="kaart"><h2>Beproevingen</h2>`;
   if (nu) h += `<p class="groot"><b>Deze ronde: ${B0[nu].naam}</b></p><p>${B0[nu].tekst}. Haal je de Hergroei, dan krijg je voor altijd: ${B0[nu].beloning.toLowerCase()}.</p><div class="rij"><button class="knop klein licht" data-beproefstop="1">Stop de beproeving</button></div>`;
   else h += `<p>Kies bij je volgende Hergroei een beperking voor de nieuwe ronde. Haal je in die ronde opnieuw de Hergroei, dan blijft de beloning altijd. Offline geldt de beperking niet.</p>`;
-  h += Object.entries(B0).map(([id, x]) => { const heb = S.beproefKlaar[id];
-    return `<div class="up${heb ? ' heb' : ''}"><div><h3>${x.naam}</h3><p>${x.tekst}.</p><p class="eis">${heb ? 'Gehaald: ' : 'Beloning: '}${x.beloning}</p></div>${heb || nu === id ? '' : `<button class="knop klein" data-beproef="${id}" ${klaar ? '' : 'disabled'}>Hergroei hiermee</button>`}</div>`; }).join('');
+  const n = Object.keys(S.beproefKlaar).length;
+  h += `<p class="nb">${n} van ${Object.keys(B0).length} gehaald</p>`;
+  h += Object.entries(B0).map(([id, x]) => { const heb = S.beproefKlaar[id], dicht = x.slot && !E.slotOpen(S);
+    return `<div class="up${heb ? ' heb' : ''}"><div><h3>${x.naam}</h3><p>${x.tekst}.</p><p class="eis">${heb ? 'Gehaald: ' : 'Beloning: '}${x.beloning}</p>${dicht && !heb ? '<p class="nb">Open als alle andere Beproevingen gehaald zijn.</p>' : ''}</div>${heb || nu === id || dicht ? '' : `<button class="knop klein" data-beproef="${id}" ${klaar ? '' : 'disabled'}>Hergroei hiermee</button>`}</div>`; }).join('');
   return h + (klaar ? '' : '<p class="nb">De knoppen werken zodra Hergroei beschikbaar is.</p>') + '</div>';
 }
 function paneelStam() {

@@ -52,13 +52,15 @@ window.ENGINE = (() => {
   const inDistrict = (S, d) => Object.keys(S.lom).filter(id => plek(S, id) === d);
 
   // Alle effecten samengevoegd: upgrades, Sterrenstam, prestaties, vondsten, Lomari, Verbanden
+  // Loopt deze Beproeving (of De lange winter, die Lange nacht en Losse draden samen is)?
+  const bep = (S, id) => S.beproef === id || (S.beproef === 'winter' && (id === 'nacht' || id === 'verband'));
   function mods(S) {
     const m = { res: {}, dist: {}, kost: 1, opslag: 1, onderhoud: 1, bed: {}, brug: .04, perDistrict: 0,
       faseKost: 1, auto: {}, offline: BAL.offlineUren, magieMax: BAL.magieMax, start: {}, startOpen: [], faseMin: 0,
       verzamel: 1, capD: {}, capRes: {}, kostRes: {}, faseHoog: 1, ketenIn: 1, upKost: 1, offlineEff: 0, tev: {}, drukte: 0,
       verbandPlus: 0, verbind: 0, vondst: 0, vondstX: 1, licht: 0, lichtDuur: 1, lichtX: 1, reis: 1, rivier: false, novaX: 1,
       magieE: 1, offlineEnergie: 1, veyra: false, verbanden: [], tikX: 1, alles: 1, nachtTik: 1, lichtVaak: 1, gaveDuur: 1, bedX: 1, doelPlus: 0, tocht: 0, tikRes: [], ritme: false, tikLomari: 0, tikSec: BAL.verzamelSec, mandSec: 10,
-      herstel: 1, gebKans: 1, gebKansT: {}, geenGeb: {}, nacht: 0, nachtTev: 0, tevHerstel: 1, schild: false, voorhoede: false, geenNacht: false, bouwX: 1, bouwD: {}, runeKost: 1, openWegen: false, ketenPlant: 1, tevAlle: 0, helpPer: 0, helpMax: 0, hongerF: .5 };
+      herstel: 1, gebKans: 1, gebKansT: {}, geenGeb: {}, nacht: 0, nachtTev: 0, tevHerstel: 1, schild: false, voorhoede: false, geenNacht: false, bouwX: 1, bouwD: {}, runeKost: 1, tochtBuit: 1, ambKost: 1, openWegen: false, ketenPlant: 1, tevAlle: 0, helpPer: 0, helpMax: 0, hongerF: .5 };
     const zet = (e, s = 1) => {               // s = sterkte (1 of 0,4); vermenigvuldigers schalen als 1 + (x−1)·s
       const sx = x => 1 + (x - 1) * s;
       if (e.t === 'prod') { if (e.res) m.res[e.res] = (m.res[e.res] || 1) * sx(e.x); else m.dist[e.d] = (m.dist[e.d] || 1) * sx(e.x); }
@@ -128,12 +130,14 @@ window.ENGINE = (() => {
       else if (e.t === 'helpers') { m.helpPer = Math.max(m.helpPer, e.per); m.helpMax += e.max; }
       else if (e.t === 'helpMax') m.helpMax *= e.x;
       else if (e.t === 'hongerF') m.hongerF = Math.max(m.hongerF, e.x);
+      else if (e.t === 'tochtBuit') m.tochtBuit *= e.x;
+      else if (e.t === 'ambKost') m.ambKost *= e.x;
       else if (e.t === 'bouwD') m.bouwD[e.d] = (m.bouwD[e.d] || 1) * sx(e.x);
     };
-    const ids = [...Object.keys(S.up).filter(k => S.up[k]), ...(S.beproef === 'stam' ? [] : Object.keys(S.star).filter(k => S.star[k]))];
+    const ids = [...Object.keys(S.up).filter(k => S.up[k]), ...(bep(S, 'stam') ? [] : Object.keys(S.star).filter(k => S.star[k]))];
     for (const id in S.beproefKlaar || {}) for (const e of D.BEPROEF[id].fx) zet(e);   // Beloningen van Beproevingen
     for (const [k, t] of Object.entries(S.kennis || {})) if (t > 0 && D.KENNIS[k]) zet(D.KENNIS[k].fx(t));   // Woudkennis
-    const geenGaven = S.beproef === 'lomari';
+    const geenGaven = bep(S, 'lomari');
     for (const id of ids) for (const e of fx(id)) if (!e.als || plek(S, e.als[0]) === e.als[1]) zet(e);   // als = [Lomari, district]: werkt alleen zolang die Lomari daar staat
     for (const [k, v] of Object.entries(S.vondstBonus || {})) m.res[k] = (m.res[k] || 1) * (1 + v);
     // Rikilari: Uitkijkplatforms zien verborgen plekken, Hangpaden korten de reistijd in
@@ -146,7 +150,7 @@ window.ENGINE = (() => {
       for (const e of def.pas(l.band, d)) zet(e, s);
     }
     // Relieken van tochten: elke trede telt als één keer het effect
-    for (const [id, n] of Object.entries(S.reliek || {})) for (let i = 0; i < n; i++) for (const e of D.RELIEK[id][2]) zet(e);
+    if (!bep(S, 'thuis')) for (const [id, n] of Object.entries(S.reliek || {})) for (let i = 0; i < n; i++) for (const e of D.RELIEK[id][2]) zet(e);
     m.novaX *= 1 + D.JAAR.nova * (S.jaar || 0);   // Jaarringen
     // Bronwerk: elke 5e trede +5% Nova
     m.novaX *= (1 + D.BRONWERK.nova) ** Math.floor((S.bronwerk?.t || 0) / D.BRONWERK.novaElk);
@@ -161,12 +165,15 @@ window.ENGINE = (() => {
     if (wortel) m.dist.Lomaruun = (m.dist.Lomaruun || 1) * (1 + .25 * wortel);
     // Verbanden
     const lijst = verbindingen(S);
-    m.rivier = S.beproef !== 'verband' && LM.V.some(v => v.id === 'rivier' && !v.b && verbandActief(S, v, false, lijst));
-    for (const v of LM.V) if (S.beproef !== 'verband' && verbandActief(S, v, m.rivier, lijst)) {
+    m.rivier = !bep(S, 'verband') && LM.V.some(v => v.id === 'rivier' && !v.b && verbandActief(S, v, false, lijst));
+    for (const v of LM.V) if (!bep(S, 'verband') && verbandActief(S, v, m.rivier, lijst)) {
       m.verbanden.push(v.id);
       if (!v.b && v.fx) for (const e of v.fx) zet(e, 1 + m.verbandPlus);
     }
-    for (const k in S.amb || {}) m.res[k] = (m.res[k] || 1) * D.AMB.stap ** S.amb[k];   // Ambachten
+    if (bep(S, 'onrust')) m.gebKans *= 3;
+    if (bep(S, 'traag')) m.bouwX *= 3;
+    if (bep(S, 'schuur')) m.opslag *= .5;
+    if (!bep(S, 'ruw')) for (const k in S.amb || {}) m.res[k] = (m.res[k] || 1) * D.AMB.stap ** S.amb[k];   // Ambachten
     return m;
   }
 
@@ -178,7 +185,7 @@ window.ENGINE = (() => {
       + (isNacht(S) ? m.nachtTev : 0) - dip;
   }
   // Dag en nacht: S.klok loopt alleen als je speelt (en offline door, zonder nacht-effect)
-  const isNacht = S => S.beproef === 'nacht' || ((S.klok || 0) % BAL.dagSec) >= BAL.dagSec * (1 - BAL.nachtDeel);
+  const isNacht = S => bep(S, 'nacht') || ((S.klok || 0) % BAL.dagSec) >= BAL.dagSec * (1 - BAL.nachtDeel);
   const nachtF = (S, m) => !m.geenNacht && isNacht(S) ? Math.min(1, BAL.nachtProd + m.nacht) : 1;
   const stilF = (S, b, m) => (S.geb || []).some(g => g.b === b) ? (m.schild ? .5 : 0) : 1;
   function dagInfo(S) {
@@ -302,8 +309,10 @@ window.ENGINE = (() => {
   const bouwBezig = (S, d) => (S.bouw || []).find(x => B[x.b].d === d) || null;
   const bouwTijd = (S, b, m = mods(S)) => Math.round(BAL.bouwSec[S.fase[b] - 1] * m.bouwX * (m.bouwD[B[b].d] || 1) * runeVlotX(S, b));
   // Runen
-  const runeGroeiX = (S, b) => S.rune?.[b] === 'groei' ? 1 + .5 * (S.zegel?.[b] ? D.ZEGEL.sterk : 1) : 1;
-  const runeVlotX = (S, b) => S.rune?.[b] === 'vlot' ? (S.zegel?.[b] ? 1 / 3 : .5) : 1;
+  // Kale wanden: runen werken niet; gehaald: runen 25% sterker
+  const runeSt = S => S.beproefKlaar?.wanden ? D.BEPROEF_RUNE : 1;
+  const runeGroeiX = (S, b) => S.rune?.[b] === 'groei' && !bep(S, 'wanden') ? 1 + .5 * (S.zegel?.[b] ? D.ZEGEL.sterk : 1) * runeSt(S) : 1;
+  const runeVlotX = (S, b) => S.rune?.[b] === 'vlot' && !bep(S, 'wanden') ? 1 - (1 - (S.zegel?.[b] ? 1 / 3 : .5)) * runeSt(S) : 1;
   const runeKost = (S, r, m = mods(S)) => { const f = D.runeGroei ** Object.keys(S.rune || {}).filter(b => !S.zegel?.[b]).length;
     return Object.fromEntries(Object.entries(D.RUNE[r].kost).map(([k, v]) => [k, v * f * (k === 'kristal' ? m.runeKost : 1)])); };
   function zetRune(S, b, r) {
@@ -316,7 +325,7 @@ window.ENGINE = (() => {
   const zegelKost = S => Math.ceil(D.ZEGEL.kost * D.ZEGEL.groei ** Object.keys(S.zegel || {}).length);
   const zegelKan = (S, b) => !!S.rune?.[b] && !S.zegel?.[b] && S.r.kroonhars >= zegelKost(S);
   function zegel(S, b) { if (!zegelKan(S, b)) return false; S.r.kroonhars -= zegelKost(S); (S.zegel = S.zegel || {})[b] = true; return true; }
-  const zichtKost = (S, b) => { const x = (S.bouw || []).find(x => x.b === b); return x ? Math.max(1, Math.ceil(x.over / D.NEVEL.zichtSec)) : Infinity; };
+  const zichtKost = (S, b) => { if (bep(S, 'traag')) return Infinity; const x = (S.bouw || []).find(x => x.b === b); return x ? Math.max(1, Math.ceil(x.over / D.NEVEL.zichtSec)) : Infinity; };
   function nevelzicht(S, b) { const c = zichtKost(S, b); if (!(S.r.nevelparel >= c)) return false; S.r.nevelparel -= c; S.bouw.find(x => x.b === b).over = 0; bouwTick(S, 0); return true; }
   const badKost = S => Math.ceil(D.NEVEL.bad * D.NEVEL.badGroei ** (S.nevelbad || 0));
   const badKan = (S, id) => { const l = S.lom[id]; return !!l && l.band < C.bandMax && S.r.nevelparel >= badKost(S); };
@@ -452,7 +461,7 @@ window.ENGINE = (() => {
   const ambMax = k => RES[k].zeldzaam ? D.AMB.zeldzaamMax : D.AMB.max;
   const ambTrede = (S, k) => S.amb?.[k] || 0;
   const ambOpen = (S, k) => S.n[D.AMBACHT[k].b] >= D.AMBACHT[k].open;
-  const ambKost = (S, k, m = mods(S)) => Object.fromEntries(Object.entries(D.ambKost(k, ambTrede(S, k))).map(([r, v]) => [r, v * m.upKost]));
+  const ambKost = (S, k, m = mods(S)) => Object.fromEntries(Object.entries(D.ambKost(k, ambTrede(S, k))).map(([r, v]) => [r, v * m.upKost * m.ambKost]));
   function koopAmb(S, k) {
     if (!ambOpen(S, k) || ambTrede(S, k) >= ambMax(k)) return false; const c = ambKost(S, k);
     if (!kan(S, c)) return false; betaal(S, c); (S.amb = S.amb || {})[k] = ambTrede(S, k) + 1; return true;
@@ -473,7 +482,7 @@ window.ENGINE = (() => {
     return uit;
   }
   function verzamel(S, keer = 1, x = 1, geenCap = false) {
-    if (S.beproef === 'tik') return {};
+    if (bep(S, 'tik')) return {};
     const m = mods(S); m.geenCap = geenCap; const w = tikWaarde(S, m, x), uit = {};
     for (const [k, v0] of Object.entries(w)) {
       uit[k] = vul(S, k, v0 * keer, m);
@@ -568,7 +577,7 @@ window.ENGINE = (() => {
   }
   // Tochten: een Lomari gaat op pad en komt terug met buit en soms een reliek
   const opTocht = S => Object.keys(S.lom || {}).filter(id => S.lom[id].tocht);
-  const tochtKan = (S, id, m = mods(S)) => { const l = S.lom[id]; return !!l && !l.tocht && opTocht(S).length < m.tocht; };
+  const tochtKan = (S, id, m = mods(S)) => { const l = S.lom[id]; return !!l && !l.tocht && !bep(S, 'thuis') && opTocht(S).length < m.tocht; };
   function stuur(S, id, soort) {
     if (!D.TOCHT[soort] || !tochtKan(S, id)) return false;
     const l = S.lom[id]; l.reis = 0; l.tocht = { soort, over: D.TOCHT[soort].sec }; return true;
@@ -578,9 +587,9 @@ window.ENGINE = (() => {
     tel(S, 'tochtTot'); if (l.tocht.soort === 'ver') tel(S, 'verTot');
     l.tocht = null;
     const thuis = LM.OPSLAG_D[lomDef(id).d] || [], soorten = thuis.length ? thuis : ['hout'];
-    for (const k of soorten) if (R.prod[k] > 0) buit[k] = vul(S, k, R.prod[k] * T.sec * T.buit, m, R);
+    for (const k of soorten) if (R.prod[k] > 0) buit[k] = vul(S, k, R.prod[k] * T.sec * T.buit * m.tochtBuit, m, R);
     const n = S.reliek[id] || 0; let reliek = false;
-    if (n < D.RELIEK_MAX && Math.random() < T.reliek) { S.reliek[id] = n + 1; reliek = true; }
+    if (n < D.RELIEK_MAX && !bep(S, 'thuis') && Math.random() < T.reliek) { S.reliek[id] = n + 1; reliek = true; }
     return { t: 'tocht', id, soort: T.naam, buit, reliek, trede: S.reliek[id] || 0 };
   }
   // Bronwerk: zeldzame grondstoffen inleggen in De oude bron (fase 5). Ingelegd blijft bewaard, ook na Hergroei.
@@ -614,7 +623,7 @@ window.ENGINE = (() => {
     for (const [id, x] of Object.entries(D.GEB)) {
       if (m.geenGeb[id] || (x.nacht && !isNacht(S))) continue;
       const doelen = x.tev ? S.open.filter(d => D.DISTRICTS[d] && !S.geb.some(g => g.tev && g.d === d))
-        : x.doel.filter(b => S.n[b] > 0 && S.open.includes(B[b].d) && !S.geb.some(g => g.b === b) && S.rune?.[b] !== 'rust');
+        : x.doel.filter(b => S.n[b] > 0 && S.open.includes(B[b].d) && !S.geb.some(g => g.b === b) && (S.rune?.[b] !== 'rust' || bep(S, 'wanden') || bep(S, 'onrust')));
       if (doelen.length) opties.push([id, x, doelen, m.gebKansT[id] || 1]);
     }
     let r = Math.random() * opties.reduce((a, o) => a + o[3], 0);
@@ -650,7 +659,7 @@ window.ENGINE = (() => {
     const m = mods(S);
     return { tot: totaal(S), bedden: bedden(S, m), open: echteOpen(S), gebieden: S.open.length - echteOpen(S), maxFase: Math.max(...BK.map(b => S.fase[b])),
       hout: S.houtTot, magie: S.magie, runs: S.runs, nova: S.nova, lomari: Object.keys(S.lom).length, tikken: S.tikken || 0,
-      t: S.tel || {}, jaar: S.jaar || 0, bron: S.bronwerk?.t || 0, beproef: Object.keys(S.beproefKlaar || {}).length,
+      t: S.tel || {}, jaar: S.jaar || 0, bron: S.bronwerk?.t || 0, beproef: Object.keys(S.beproefKlaar || {}).length, winter: !!S.beproefKlaar?.winter,
       f5d: Object.keys(D.DISTRICTS).filter(d => BK.some(b => B[b].d === d && S.n[b] > 0 && S.fase[b] >= 5)).length,
       band: Math.max(0, ...Object.values(S.lom).map(l => l.band || 0)), reliek: Math.max(0, ...Object.values(S.reliek || {})),
       verbandAlle: m.verbanden.length >= LM.V.length, stamVol: (S.jaar || 0) > 0 || D.STAR.every(x => x.extra || S.star[x.id]) };
@@ -708,6 +717,9 @@ window.ENGINE = (() => {
   const hergroeiKlaar = S => S.energieTot >= BAL.hergroeiEnergie;
   const novaWacht = S => hergroeiKlaar(S) ? Math.floor(D.novaFormule(S.earned) * mods(S).novaX) : 0;
   const beproefOpen = S => S.runs >= D.BEPROEF_VANAF;
+  // De lange winter (slotproef): pas te kiezen als alle andere Beproevingen gehaald zijn
+  const slotOpen = S => Object.keys(D.BEPROEF).every(id => D.BEPROEF[id].slot || S.beproefKlaar?.[id]);
+  const beproefKan = (S, id) => !!D.BEPROEF[id] && beproefOpen(S) && (!D.BEPROEF[id].slot || slotOpen(S));
   // Jaarring: kan als de hele Sterrenstam gegroeid is. Nova en Sterrenstam terug naar nul; ringen blijven.
   const jaarKlaar = S => D.STAR.every(s => s.extra || S.star[s.id]);   // de extra takken zijn niet nodig
   const jaarWacht = S => jaarKlaar(S) ? D.jaarFormule(S.nova) : 0;
@@ -720,7 +732,7 @@ window.ENGINE = (() => {
     const n = novaWacht(S); if (n < 1) return null;
     if (Date.now() - (S.rondeStart || Date.now()) < 864e5) tel(S, 'snel');
     const klaar = S.beproef ? { ...S.beproefKlaar, [S.beproef]: true } : S.beproefKlaar;   // ronde gehaald: beloning voor altijd
-    const volgende = beproef && D.BEPROEF[beproef] && beproefOpen(S) ? beproef : null;
+    const volgende = beproef && beproefKan(S, beproef) ? beproef : null;
     const T = nieuw({ ...S, nova: S.nova + n, runs: S.runs + 1, beproefKlaar: klaar, beproefVolgende: volgende }); for (let i = 0; i < 2; i++) geefGave(T, 'woud'); T.gaveNieuw = []; return T;
   }
   function koopStar(S, id) {
@@ -758,7 +770,7 @@ window.ENGINE = (() => {
     novaW, bonusLijst: S => bonusLijst(S), magieOpen, koopMagie, ambMax, ambTrede, ambOpen, ambKost, koopAmb, verzamel, automatiseer, autoAan, stats, checkAch, hergroeiKlaar, novaWacht, hergroei, koopStar, offline,
     waardeRate, perStuk, tikWaarde, offlineInfo: S => { const m = mods(S); return { rend: Math.min(BAL.offlineMax, BAL.offlineRendement + m.offlineEff), limiet: Math.min(24, m.offline), manden: !!(m.nachtmanden && autoAan(S, 'verzamel', m)) }; }, globaal: S => globaal(S, mods(S)), bedden: S => bedden(S, mods(S)), banen, totaal, achAantal,
     lomDef, plek, wijs, lomTick, kiesVondst, vangBol, xpNodig, eisLomOk: (S, e) => eisLomOk(S, e, mods(S)), eisLomTekst,
-    jaarKlaar, jaarWacht, jaarring, beproefOpen, bronwerkOpen, leg, actKan, gebruik, doorbreekKan, doorbreek, opTocht, tochtKan: (S, id) => tochtKan(S, id), stuur,
+    jaarKlaar, jaarWacht, jaarring, beproefOpen, beproefKan, slotOpen, bronwerkOpen, leg, actKan, gebruik, doorbreekKan, doorbreek, opTocht, tochtKan: (S, id) => tochtKan(S, id), stuur,
     runeKost: (S, r) => runeKost(S, r, mods(S)), zetRune, zegelKost, zegelKan, zegel, zichtKost, nevelzicht, badKost, badKan, nevelbad, punten, boomKan, koopKnoop,
     wereld, help, dagInfo, isNacht, bouwBezig, bouwTijd: (S, b) => bouwTijd(S, b, mods(S)), helpBouw,
     tevredenheid: (S, d) => tevredenheid(S, d, mods(S)), verbindingen, verbandActief: (S, v) => { const m = mods(S); return m.verbanden.includes(v.id); }, inDistrict };

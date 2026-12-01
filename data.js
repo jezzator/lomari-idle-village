@@ -136,7 +136,16 @@ window.DATA = (() => {
     lomari:  { naam: 'Zonder gaven',   tekst: 'Gaven, upgradebomen en vaardigheden van de Lomari werken niet', beloning: 'Alle productie +10%',
                fx: Object.keys(RES).map(res => ({ t: 'prod', res, x: 1.1 })) },
     stam:    { naam: 'Kale stam',      tekst: 'De Sterrenstam werkt niet, ook de gebieden blijven dicht', beloning: 'Hergroei +10% Nova', fx: [{ t: 'nova', x: 1.1 }] },
+    thuis:   { naam: 'Thuisblijvers',  tekst: 'Geen tochten, en relieken werken niet', beloning: 'Tochten brengen +25% buit', fx: [{ t: 'tochtBuit', x: 1.25 }] },
+    wanden:  { naam: 'Kale wanden',    tekst: 'Runen en harszegels werken niet', beloning: 'Runen werken 25% sterker', fx: [] },
+    onrust:  { naam: 'Onrustig woud',  tekst: 'Bosgebeurtenissen komen drie keer zo vaak, en de Rune van rust helpt niet', beloning: 'Bosgebeurtenissen half zo vaak', fx: [{ t: 'gebKans', x: .5 }] },
+    traag:   { naam: 'Trage handen',   tekst: 'Fase-upgrades bouwen drie keer zo traag, en Nevelzicht werkt niet', beloning: 'Bouwtijd −15%', fx: [{ t: 'bouwX', x: .85 }] },
+    ruw:     { naam: 'Ruwe handen',    tekst: 'Ambachten werken niet', beloning: 'Ambachten 20% goedkoper', fx: [{ t: 'ambKost', x: .8 }] },
+    schuur:  { naam: 'Smalle schuur',  tekst: 'Je opslag is half zo groot (offline geldt geen grens)', beloning: 'Opslag +25%', fx: [{ t: 'opslag', x: 1.25 }] },
+    // Slotproef: open als alle andere gehaald zijn. Lange nacht en Losse draden tegelijk.
+    winter:  { naam: 'De lange winter', slot: true, tekst: 'De hele ronde is het nacht en Verbanden werken niet', beloning: 'Hergroei +15% Nova', fx: [{ t: 'nova', x: 1.15 }] },
   };
+  const BEPROEF_RUNE = 1.25;   // Kale wanden gehaald: runen 25% sterker
   const BRONWERK = { max: 20, prod: .08, nova: .05, novaElk: 5, groei: 1.35, kost: { nevelparel: 40, kroonhars: 30, wortelgloed: 12 } };
   const bronwerkKost = t => Object.fromEntries(Object.entries(BRONWERK.kost).map(([k, v]) => [k, Math.ceil(v * BRONWERK.groei ** t)]));
   const GAVE_MAX = 5, GAVE_START = { groei: 2 }, GAVE_GEBKANS = .25, GAVE_KOOPGROEI = 1.5;   // elke aankoop ×1,5 duurder; terug naar begin bij Hergroei
@@ -377,7 +386,9 @@ window.DATA = (() => {
     { id: 'n1000', naam: '1.000 Nova',               test: s => s.nova >= 1000 },
     { id: 'stam',  naam: 'De volle Sterrenstam',     test: s => s.stamVol },
     { id: 'jaar1', naam: 'Eerste Jaarring',          test: s => s.jaar >= 1 },
-    { id: 'bep5',  naam: 'Alle vijf Beproevingen doorstaan', test: s => s.beproef >= 5 },
+    { id: 'bep5',  naam: 'Vijf Beproevingen doorstaan', test: s => s.beproef >= 5 },
+    { id: 'bep11', naam: 'Elf Beproevingen doorstaan', test: s => s.beproef >= 11 },
+    { id: 'winter',naam: 'De lange winter doorstaan', test: s => s.winter },
     { id: 'bron10',naam: 'Bronwerk trede 10',        test: s => s.bron >= 10 },
     { id: 'bron20',naam: 'Bronwerk trede 20',        test: s => s.bron >= 20 },
     // Verborgen: zichtbaar zodra je ze haalt
@@ -415,5 +426,5 @@ window.DATA = (() => {
     { id: 'gm4', tak: 'Gemeenschap', extra: true, naam: 'Samen bouwen',    tekst: 'Upgrades naar een hogere fase 20% goedkoper', k: 100, eis: 'gm2', fx: [{ t: 'faseKost', x: .8 }] },
   ];
 
-  return { RIKI, NEVEL, ZEGEL, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
+  return { RIKI, NEVEL, ZEGEL, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
 })();
