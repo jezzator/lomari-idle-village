@@ -43,7 +43,7 @@ window.BALANS = (() => {
     for (const id in S.lom) for (let i = 0; i < L.BOOM_KOST.length; i++) if (E.boomKan(S, id, i)) E.koopKnoop(S, id, i);
     // Vaardigheden: een actieve speler drukt ze zodra ze klaar zijn; ultiem alleen met Wortelgloed over
     for (const id in S.lom) {
-      if (S.r.wortelgloed >= 20 && E.actKan(S, id, true)) E.gebruik(S, id, true);
+      if (E.actKan(S, id, true)) E.gebruik(S, id, true);
       else if (E.actKan(S, id, false)) E.gebruik(S, id, false);
     }
     while (S.vondsten.length) E.kiesVondst(S, 0, 'buit');

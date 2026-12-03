@@ -12,7 +12,7 @@ window.ENGINE = (() => {
       nova: prev ? prev.nova : 0, novaUit: prev ? prev.novaUit : 0, star: prev ? prev.star : {},
       ach: prev ? prev.ach : {}, runs: prev ? prev.runs : 0,
       earned: 0, earnedPer: {}, energieTot: 0, houtTot: 0, t: Date.now(), start: prev ? prev.start : Date.now(),
-      rondeStart: Date.now(), verzamelT: 0, instel: prev ? prev.instel : { offlineMelding: true },
+      rondeStart: Date.now(), verzamelT: 0, lomV: 2, instel: prev ? prev.instel : { offlineMelding: true },
       lom: prev ? prev.lom || {} : {}, ooit: prev ? prev.ooit || {} : {}, vondsten: [], vondstTot: prev ? prev.vondstTot || 0 : 0,
       vondstBonus: prev ? prev.vondstBonus || {} : {}, vondstT: 0, lichtT: 0, bol: null, gebeurtenissen: prev ? prev.gebeurtenissen || 0 : 0, tikken: prev ? prev.tikken || 0 : 0,
       klok: prev ? prev.klok || 0 : 0, geb: [], gebT: 0, bouw: [], bouwKlaar: [], rune: prev?.zegel ? Object.fromEntries(Object.keys(prev.zegel).filter(b => prev.rune?.[b]).map(b => [b, prev.rune[b]])) : {}, zegel: prev ? { ...(prev.zegel || {}) } : {}, act: {},
@@ -51,6 +51,22 @@ window.ENGINE = (() => {
   const echteOpen = S => S.open.filter(d => D.DISTRICTS[d]).length;
   const inDistrict = (S, d) => Object.keys(S.lom).filter(id => plek(S, id) === d);
 
+  // Lomari-percentages per bonussoort, los per onderdeel (voor de kaart in het spel)
+  function lomDelen(S, id) {
+    const def = lomDef(id), l = S.lom?.[id], d = plek(S, id), geen = bep(S, 'lomari'), a = S.act?.[id];
+    const sterk = !l || !d ? 0 : def.overal || d === def.d ? 1 : C.buiten;
+    return {
+      gave: geen ? 0 : C.gave * sterk, sterk,
+      boom: geen || !l ? 0 : (l.boom || []).reduce((x, i) => x + (LM.BOOM[id][i]?.[2] || 0), 0),
+      reliek: bep(S, 'thuis') ? 0 : D.reliekP(S.reliek?.[id] || 0),
+      act: !geen && a?.over > 0 && d ? (a.ult ? C.ultP : C.actP) : 0,
+    };
+  }
+  function lomP(S) {
+    const uit = {};
+    for (const def of LM.L) { const x = lomDelen(S, def.id); uit[def.id] = x.gave + x.boom + x.reliek + x.act; }
+    return uit;
+  }
   // Alle effecten samengevoegd: upgrades, Sterrenstam, prestaties, vondsten, Lomari, Verbanden
   // Loopt deze Beproeving (of De lange winter, die Lange nacht en Losse draden samen is)?
   const bep = (S, id) => S.beproef === id || (S.beproef === 'winter' && (id === 'nacht' || id === 'verband'));
@@ -60,7 +76,7 @@ window.ENGINE = (() => {
       verzamel: 1, capD: {}, capRes: {}, kostRes: {}, faseHoog: 1, ketenIn: 1, upKost: 1, offlineEff: 0, tev: {}, drukte: 0,
       verbandPlus: 0, verbind: 0, vondst: 0, vondstX: 1, licht: 0, lichtDuur: 1, lichtX: 1, reis: 1, rivier: false, novaX: 1,
       magieE: 1, offlineEnergie: 1, veyra: false, verbanden: [], tikX: 1, alles: 1, nachtTik: 1, lichtVaak: 1, gaveDuur: 1, bedX: 1, doelPlus: 0, tocht: 0, tikRes: [], ritme: false, tikLomari: 0, tikSec: BAL.verzamelSec, mandSec: 10,
-      herstel: 1, gebKans: 1, gebKansT: {}, geenGeb: {}, nacht: 0, nachtTev: 0, tevHerstel: 1, schild: false, voorhoede: false, geenNacht: false, bouwX: 1, bouwD: {}, runeKost: 1, tochtBuit: 1, ambKost: 1, openWegen: false, ketenPlant: 1, tevAlle: 0, helpPer: 0, helpMax: 0, hongerF: .5 };
+      herstel: 1, resD: {}, reliekX: 1, tochtX: 1, verbindX: 1, steenKeten: 1, vondstOri: 0, gebKans: 1, gebKansT: {}, geenGeb: {}, nacht: 0, nachtTev: 0, tevHerstel: 1, schild: false, voorhoede: false, geenNacht: false, bouwX: 1, bouwD: {}, runeKost: 1, tochtBuit: 1, ambKost: 1, openWegen: false, ketenPlant: 1, tevAlle: 0, helpPer: 0, helpMax: 0, hongerF: .5 };
     const zet = (e, s = 1) => {               // s = sterkte (1 of 0,4); vermenigvuldigers schalen als 1 + (x−1)·s
       const sx = x => 1 + (x - 1) * s;
       if (e.t === 'prod') { if (e.res) m.res[e.res] = (m.res[e.res] || 1) * sx(e.x); else m.dist[e.d] = (m.dist[e.d] || 1) * sx(e.x); }
@@ -132,6 +148,12 @@ window.ENGINE = (() => {
       else if (e.t === 'hongerF') m.hongerF = Math.max(m.hongerF, e.x);
       else if (e.t === 'tochtBuit') m.tochtBuit *= e.x;
       else if (e.t === 'ambKost') m.ambKost *= e.x;
+      else if (e.t === 'resD') m.resD[e.d + ':' + e.res] = (m.resD[e.d + ':' + e.res] || 1) * e.x;
+      else if (e.t === 'reliekX') m.reliekX *= e.x;
+      else if (e.t === 'tochtX') m.tochtX *= e.x;
+      else if (e.t === 'verbindX') m.verbindX *= e.x;
+      else if (e.t === 'steenKeten') m.steenKeten *= e.x;
+      else if (e.t === 'vondstOri') m.vondstOri += e.plus;
       else if (e.t === 'bouwD') m.bouwD[e.d] = (m.bouwD[e.d] || 1) * sx(e.x);
     };
     const ids = [...Object.keys(S.up).filter(k => S.up[k]), ...(bep(S, 'stam') ? [] : Object.keys(S.star).filter(k => S.star[k]))];
@@ -143,21 +165,14 @@ window.ENGINE = (() => {
     // Rikilari: Uitkijkplatforms zien verborgen plekken, Hangpaden korten de reistijd in
     m.vondst += D.RIKI.uitkijk * Math.min(S.n.uitkijk || 0, D.RIKI.uitkijkMax);
     m.reis *= 1 - Math.min(D.RIKI.hangpadMax, D.RIKI.hangpad * (S.n.hangpad || 0));
-    // Lomari: passief alleen als ingezet (niet onderweg); 100% in eigen district, anders 40% (Koro: overal 100%)
-    for (const def of LM.L) {
-      const l = S.lom?.[def.id], d = plek(S, def.id); if (!l || !d || geenGaven) continue;
-      const s = def.overal || d === def.d ? 1 : C.buiten;
-      for (const e of def.pas(l.band, d)) zet(e, s);
-    }
-    // Relieken van tochten: elke trede telt als één keer het effect
-    if (!bep(S, 'thuis')) for (const [id, n] of Object.entries(S.reliek || {})) for (let i = 0; i < n; i++) for (const e of D.RELIEK[id][2]) zet(e);
+    // Lomari (canon): per Lomari één bonussoort. Gave (alleen als ingezet: 100% thuis, elders 40%, Koro overal 100%),
+    // upgradeknopen, Reliek en een lopende vaardigheid tellen op tot één percentage p; daarna werkt fx(p) één keer.
+    m.lomP = lomP(S);
+    for (const def of LM.L) { const p = m.lomP[def.id]; if (p > 0) for (const e of def.fx(p)) zet(e); }
+    if (!m.licht && S.open.includes('Rikilari')) m.licht = C.lichtSec;   // lichtbollen boven Rikilari
     m.novaX *= 1 + D.JAAR.nova * (S.jaar || 0);   // Jaarringen
     // Bronwerk: elke 5e trede +5% Nova
     m.novaX *= (1 + D.BRONWERK.nova) ** Math.floor((S.bronwerk?.t || 0) / D.BRONWERK.novaElk);
-    // Upgradebomen: gekochte knopen gelden altijd
-    if (!geenGaven) for (const id in S.lom || {}) for (const i of S.lom[id].boom || []) for (const e of LM.BOOM[id][i][2]) zet(e);
-    // Actieve en ultieme vaardigheden die nu lopen
-    if (!geenGaven) for (const [id, a] of Object.entries(S.act || {})) if (a.over > 0) { const A = LM.ACT[id], lijstFx = a.ult && A.ultFx ? A.ultFx : A.fx; if (lijstFx) for (const e of lijstFx) zet(e, a.ult && !A.ultFx ? C.ultSterk : 1); }
     // Gebieden: bonus als hun Lomari er staan
     if (plek(S, 'nira') === 'Valunari') m.dist.Valunari = (m.dist.Valunari || 1) * 2;
     m.kroveliAlles = ['piko', 'kavo'].some(id => plek(S, id) === 'Kroveli');
@@ -197,7 +212,7 @@ window.ENGINE = (() => {
     let n = lijst.filter(([a, b]) => a === d || b === d).length;
     if (m.openWegen) n += D.GEBIEDEN[d] ? echteOpen(S) : S.open.filter(x => D.GEBIEDEN[x]).length;
     if (m.rivier) n = d === 'Lomavii' ? S.open.length - 1 : Math.max(n, lijst.some(([a, b]) => (a === d && b === 'Lomavii') || (b === d && a === 'Lomavii')) ? n : n + (S.open.includes('Lomavii') ? 1 : 0));
-    return 1 + n * (C.verbindPct + m.verbind);
+    return 1 + n * (C.verbindPct * m.verbindX + m.verbind);
   }
 
   const achAantal = S => Object.values(S.ach).filter(Boolean).length;
@@ -246,19 +261,22 @@ window.ENGINE = (() => {
     for (const b of BK) {
       const x = B[b]; if (!x.p || !S.n[b]) continue;
       const f = S.n[b] * 2 ** (S.fase[b] - 1) * staff * g * BAL.productieSchaal * dF[x.d] * stilF(S, b, m) * runeGroeiX(S, b);
-      if (x.c) { keten.push([b, f]); continue; }
-      for (const [k, v] of Object.entries(x.p)) prod[k] += v * f * (m.res[k] || 1);
+      if (x.kp) keten.push([b, f, x.kp, x.kc]);
+      if (x.c) { keten.push([b, f, x.p, x.c]); continue; }
+      const fi = x.instr ? D.instrF(S.r.instrument) : 1;
+      for (const [k, v] of Object.entries(x.p)) prod[k] += v * f * fi * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1);
     }
     use.voedsel += BAL.onderhoud * Math.min(bed, job + BAL.startBedden + hulp) * m.onderhoud;
-    for (const [b, f] of keten) {
+    for (const [b, f, xp, xc] of keten) {
       const x = B[b]; let ratio = 1;
-      for (const [k, v] of Object.entries(x.c)) {
+      for (const [k, v] of Object.entries(xc)) {
         const need = v * f * m.ketenIn * dt, have = S.r[k] + (prod[k] - use[k]) * dt;
         ratio = Math.min(ratio, need > 0 ? Math.max(0, have / need) : 1);
       }
-      for (const [k, v] of Object.entries(x.c)) use[k] += v * f * m.ketenIn * ratio;
-      const plant = m.ketenPlant !== 1 && Object.keys(x.c).some(k => ['hout', 'bladeren', 'lianen', 'voedsel'].includes(k)) ? m.ketenPlant : 1;
-      for (const [k, v] of Object.entries(x.p)) prod[k] += v * f * ratio * plant * (m.res[k] || 1);
+      for (const [k, v] of Object.entries(xc)) use[k] += v * f * m.ketenIn * ratio;
+      const plant = m.ketenPlant !== 1 && Object.keys(xc).some(k => ['hout', 'bladeren', 'lianen', 'voedsel'].includes(k)) ? m.ketenPlant : 1;
+      const steen = xc.steen ? m.steenKeten : 1;
+      for (const [k, v] of Object.entries(xp)) prod[k] += v * f * ratio * plant * steen * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1);
     }
     const honger = S.r.voedsel <= 0 && prod.voedsel < use.voedsel;
     if (honger) RK.forEach(k => { if (k !== 'voedsel') prod[k] *= m.hongerF; });
@@ -376,25 +394,28 @@ window.ENGINE = (() => {
   function actTick(S, dt) {
     for (const [id, a] of Object.entries(S.act || {})) { a.over = Math.max(0, a.over - dt); a.cd = Math.max(0, a.cd - dt); a.ucd = Math.max(0, (a.ucd || 0) - dt); if (!a.over && !a.cd && !a.ucd) delete S.act[id]; }
   }
-  // Een vaardigheid gebruiken. ult = ultieme versie (Band 20+, kost Wortelgloed, eigen afkoeltijd).
+  // Een vaardigheid gebruiken (canon): actief +50% op de eigen bonussoort, 30 s, afkoeltijd 5 min;
+  // ultiem (vanaf Band 20) +100%, 60 s, afkoeltijd 30 min. Sommige doen daarnaast meteen iets (LM.ACT[id].direct).
   function actKan(S, id, ult) {
-    const l = S.lom[id], a = S.act?.[id] || {}; if (!l || !plek(S, id)) return false;
-    if (ult) return l.band >= C.ultBand && !(a.ucd > 0) && !(a.over > 0) && S.r.wortelgloed >= C.ultKost;
+    const l = S.lom[id], a = S.act?.[id] || {}; if (!l || !plek(S, id) || bep(S, 'lomari')) return false;
+    if (ult) return l.band >= C.ultBand && !(a.ucd > 0) && !(a.over > 0);
     return !(a.cd > 0) && !(a.over > 0);
   }
   function gebruik(S, id, ult = false) {
     if (!actKan(S, id, ult)) return null;
-    const A = LM.ACT[id], a = (S.act = S.act || {})[id] = S.act[id] || { over: 0, cd: 0, ucd: 0 }, m = mods(S), uit = {};
-    if (ult) { S.r.wortelgloed -= C.ultKost; a.ucd = C.ultCd; } else a.cd = C.actCd;
-    a.ult = ult;
-    if (A.fx || (ult && A.ultFx)) a.over = (A.duur || C.actDuur) * (ult ? C.ultDuur : 1);
-    if (A.direct === 'vondst') { const opties = RK.filter(k => !RES[k].zeldzaam && (k !== 'energie' || S.open.includes('Voelari')));
-      for (let i = 0; i < (ult ? 3 : 1); i++) { S.vondsten.push({ res: opties[Math.floor(Math.random() * opties.length)] }); S.vondstTot++; } uit.vondsten = ult ? 3 : 1; }
-    else if (A.direct === 'bol') { const R = rates(S, m), opt = RK.filter(k => R.prod[k] > 0); if (opt.length) { const k = opt[Math.floor(Math.random() * opt.length)], voor = S.r[k];
-      uit.res = k; uit.v = vul(S, k, R.prod[k] * C.lichtBuitSec * m.lichtX * (ult ? 3 : 1), m, R); } }
-    else if (A.direct === 'bouw') { for (const x of S.bouw || []) x.over *= ult ? .25 : .75; uit.bouw = (S.bouw || []).length; }
-    else if (A.direct === 'herstel') { uit.geb = (S.geb || []).length; S.geb = []; }
-    else if (A.direct === 'reis') { uit.reis = Object.values(S.lom).filter(l => l.reis > 0).length; for (const l of Object.values(S.lom)) l.reis = 0; }
+    const A = LM.ACT[id], a = (S.act = S.act || {})[id] = S.act[id] || { over: 0, cd: 0, ucd: 0 }, uit = {};
+    if (ult) a.ucd = C.ultCd; else a.cd = C.actCd;
+    a.ult = ult; a.over = ult ? C.ultDuur : C.actDuur;
+    const m = mods(S), p = ult ? C.ultP : C.actP;
+    const vind = (kans, mech) => { if (S.vondsten.length >= C.vondstMax || Math.random() >= kans) return 0;
+      const opties = RK.filter(k => !RES[k].zeldzaam && (k !== 'energie' || S.open.includes('Voelari')));
+      S.vondsten.push(mech ? { res: 'gereedschap', mech: true } : { res: opties[Math.floor(Math.random() * opties.length)] }); S.vondstTot++; return 1; };
+    if (A.direct === 'vondst') uit.vondsten = vind(m.vondst * m.vondstX, false);
+    else if (A.direct === 'mech') uit.vondsten = vind(m.vondstOri * m.vondstX, true);
+    else if (A.direct === 'bouw') { for (const x of S.bouw || []) x.over /= 1 + p; uit.bouw = (S.bouw || []).length; }
+    else if (A.direct === 'herstel') { for (const g of S.geb || []) g.over /= 1 + p; uit.geb = (S.geb || []).length; }
+    else if (A.direct === 'tocht') { const t = opTocht(S); for (const x of t) S.lom[x].tocht.over /= 1 + p; uit.tocht = t.length; }
+    else if (A.direct === 'reliek') { const t = opTocht(S); for (const x of t) S.lom[x].tocht.piko = Math.max(S.lom[x].tocht.piko || 0, p); uit.tocht = t.length; }
     return uit;
   }
   // Band boven de 30: de XP loopt door, en elke volgende Band kost Wortelgloed
@@ -462,7 +483,7 @@ window.ENGINE = (() => {
   // Ambachten
   const ambMax = k => RES[k].zeldzaam ? D.AMB.zeldzaamMax : D.AMB.max;
   const ambTrede = (S, k) => S.amb?.[k] || 0;
-  const ambOpen = (S, k) => S.n[D.AMBACHT[k].b] >= D.AMBACHT[k].open;
+  const ambOpen = (S, k) => !!D.AMBACHT[k] && S.n[D.AMBACHT[k].b] >= D.AMBACHT[k].open;
   const ambKost = (S, k, m = mods(S)) => Object.fromEntries(Object.entries(D.ambKost(k, ambTrede(S, k))).map(([r, v]) => [r, v * m.upKost * m.ambKost]));
   function koopAmb(S, k) {
     if (!ambOpen(S, k) || ambTrede(S, k) >= ambMax(k)) return false; const c = ambKost(S, k);
@@ -561,7 +582,7 @@ window.ENGINE = (() => {
       while (l.band < C.bandMax && l.xp >= xpNodig(l.band)) { l.xp -= xpNodig(l.band); l.band++; ev.push({ t: 'band', id, band: l.band }); }
       if (l.band >= C.bandMax) l.xp = Math.min(l.xp, xpNodig(l.band));
     }
-    if (m.vondst > 0) {
+    if (m.vondst > 0 || m.vondstOri > 0) {
       S.vondstT += dt;
       while (S.vondstT >= C.vondstSec) {
         S.vondstT -= C.vondstSec;
@@ -569,6 +590,7 @@ window.ENGINE = (() => {
           const opties = RK.filter(k => !RES[k].zeldzaam && (k !== 'energie' || S.open.includes('Voelari')));
           S.vondsten.push({ res: opties[Math.floor(Math.random() * opties.length)] }); S.vondstTot++; ev.push({ t: 'vondst' });
         }
+        if (S.vondsten.length < C.vondstMax && Math.random() < m.vondstOri * m.vondstX) { S.vondsten.push({ res: 'gereedschap', mech: true }); S.vondstTot++; ev.push({ t: 'vondst', mech: true }); }
       }
     }
     if (!offline && m.licht > 0) {
@@ -582,16 +604,16 @@ window.ENGINE = (() => {
   const tochtKan = (S, id, m = mods(S)) => { const l = S.lom[id]; return !!l && !l.tocht && !bep(S, 'thuis') && opTocht(S).length < m.tocht; };
   function stuur(S, id, soort) {
     if (!D.TOCHT[soort] || !tochtKan(S, id)) return false;
-    const l = S.lom[id]; l.reis = 0; l.tocht = { soort, over: D.TOCHT[soort].sec }; return true;
+    const l = S.lom[id]; l.reis = 0; l.tocht = { soort, over: D.TOCHT[soort].sec * mods(S).tochtX }; return true;
   }
   function terug(S, id, m) {
     const l = S.lom[id], T = D.TOCHT[l.tocht.soort], R = rates(S, m), buit = {};
     tel(S, 'tochtTot'); if (l.tocht.soort === 'ver') tel(S, 'verTot');
-    const gids = !!l.tocht.gids; l.tocht = null;
+    const gids = !!l.tocht.gids, piko = 1 + (l.tocht.piko || 0); l.tocht = null;
     const thuis = LM.OPSLAG_D[lomDef(id).d] || [], soorten = thuis.length ? thuis : ['hout'];
     for (const k of soorten) if (R.prod[k] > 0) buit[k] = vul(S, k, R.prod[k] * T.sec * T.buit * m.tochtBuit, m, R);
     const n = S.reliek[id] || 0; let reliek = false;
-    if (n < D.RELIEK_MAX && !bep(S, 'thuis') && Math.random() < T.reliek * (gids ? D.GIDS.reliekX : 1)) { S.reliek[id] = n + 1; reliek = true; }
+    if (n < D.RELIEK_MAX && !bep(S, 'thuis') && Math.random() < T.reliek * (gids ? D.GIDS.reliekX : 1) * m.reliekX * piko) { S.reliek[id] = n + 1; reliek = true; }
     return { t: 'tocht', id, soort: T.naam, buit, reliek, trede: S.reliek[id] || 0 };
   }
   // Parelgids (Nevelparels), Harskern (Kroonhars) en Gloedoffer (Wortelgloed)
@@ -776,7 +798,8 @@ window.ENGINE = (() => {
     const x = B[b]; if (!x.p) return {};
     const lijst = verbindingen(S), bed = bedden(S, m), job = banen(S), staff = (job ? Math.min(1, bed / job) : 1) * helpF(bed, job, m);
     const f = 2 ** (S.fase[b] - 1) * staff * globaal(S, m) * nachtF(S, m) * stilF(S, b, m) * runeGroeiX(S, b) * BAL.productieSchaal * (m.dist[x.d] || 1) * tevFactor(S, x.d, m) * verbindFactor(S, x.d, m, lijst);
-    return Object.fromEntries(Object.entries(x.p).map(([k, v]) => [k, v * f * (m.res[k] || 1)]));
+    const fi = x.instr && !x.c ? D.instrF(S.r.instrument) : 1, st = x.c?.steen ? m.steenKeten : 1;
+    return Object.fromEntries([...Object.entries(x.p), ...Object.entries(x.kp || {})].map(([k, v]) => [k, v * f * (x.kp?.[k] ? 1 : fi * st) * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1)]));
   }
   function waardeRate(S, m = mods(S)) { const R = rates(S, m); return RK.reduce((a, k) => a + RES[k].waarde * (R.prod[k] - R.use[k]), 0); }
 
@@ -785,7 +808,7 @@ window.ENGINE = (() => {
     kennisKost, kennisOpen, koopKennis, tel, weekDoel, haalWeek, dagDoelen, doelStand, doelKlaar, haalDoel, doelMeld, gaveX, gaveKan, zetGave, geefGave, gavePrijs, gaveKoopKan, koopGave,
     novaW, bonusLijst: S => bonusLijst(S), magieOpen, koopMagie, ambMax, ambTrede, ambOpen, ambKost, koopAmb, verzamel, automatiseer, autoAan, stats, checkAch, hergroeiKlaar, novaWacht, hergroei, koopStar, offline,
     waardeRate, perStuk, tikWaarde, offlineInfo: S => { const m = mods(S); return { rend: Math.min(BAL.offlineMax, BAL.offlineRendement + m.offlineEff), limiet: Math.min(24, m.offline), manden: !!(m.nachtmanden && autoAan(S, 'verzamel', m)) }; }, globaal: S => globaal(S, mods(S)), bedden: S => bedden(S, mods(S)), banen, totaal, achAantal,
-    lomDef, plek, wijs, lomTick, kiesVondst, vangBol, xpNodig, eisLomOk: (S, e) => eisLomOk(S, e, mods(S)), eisLomTekst,
+    lomDef, lomDelen, plek, wijs, lomTick, kiesVondst, vangBol, xpNodig, eisLomOk: (S, e) => eisLomOk(S, e, mods(S)), eisLomTekst,
     jaarKlaar, jaarWacht, jaarring, beproefOpen, beproefKan, slotOpen, bronwerkOpen, leg, actKan, gebruik, doorbreekKan, doorbreek, opTocht, tochtKan: (S, id) => tochtKan(S, id), stuur,
     runeKost: (S, r) => runeKost(S, r, mods(S)), zetRune, zegelKost, zegelKan, zegel, zichtKost, nevelzicht, badKost, badKan, nevelbad, gidsKost, gidsKan, gids, kernKost, kernKan, harskern, gloedMax, gloedX, offer, punten, boomKan, koopKnoop,
     wereld, help, dagInfo, isNacht, bouwBezig, bouwTijd: (S, b) => bouwTijd(S, b, mods(S)), helpBouw,

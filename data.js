@@ -10,6 +10,7 @@ window.DATA = (() => {
     steen:       { naam: 'Steen',           kleur: '#9a948a', waarde: 3,   cap: 600 },
     gereedschap: { naam: 'Gereedschap',     kleur: '#c99a4a', waarde: 8,   cap: 300 },
     kristal:     { naam: 'Kristallen',      kleur: '#8fd3e8', waarde: 25,  cap: 80 },
+    instrument:  { naam: 'Instrumenten',    kleur: '#d9a66b', waarde: 5,   cap: 200 },
     energie:     { naam: 'Flohara-energie', kleur: '#c48ae8', waarde: 40,  cap: 150, nova: 1000 },   // nova = waarde voor Nova (anders gelijk aan waarde)
     nevelparel:  { naam: 'Nevelparels',     kleur: '#cfe6ef', waarde: 200,  cap: 100, zeldzaam: 'Valunari' },
     kroonhars:   { naam: 'Kroonhars',       kleur: '#f0b04a', waarde: 300,  cap: 100, zeldzaam: 'Kroveli' },
@@ -61,28 +62,34 @@ window.DATA = (() => {
     lang: { naam: 'Lange tocht', sec: 10800, reliek: .3,  buit: .5 },
     ver:  { naam: 'Verre tocht', sec: 28800, reliek: 1,   buit: .5 },
   };
-  // Relieken: één per Lomari, tot RELIEK_MAX treden. Blijven na Hergroei. fx geldt per trede.
-  const RELIEK_MAX = 5;
+  // Relieken (canon): uniek per Lomari, +10% op de eigen bonussoort. Je vindt ze op tochten (hoe je ze krijgt is in de canon nog open).
+  // Elke volgende trede (II tot VII) +2% erbij. Blijven na Hergroei.
+  const RELIEK_MAX = 5, RELIEK_P = .10, RELIEK_TREDE = .02;
   const RELIEK = {
-    melo:   ['Oude kaart',        'Vondstkans +0,5%',                    [{ t: 'vondst', plus: .005 }]],
-    tiku:   ['Windveer',          'Verzamelen +10%',                     [{ t: 'verzamel', x: 1.1 }]],
-    beki:   ['Kiemzaad',          'Bladeren, lianen en voedsel +4%',     ['bladeren', 'lianen', 'voedsel'].map(res => ({ t: 'prod', res, x: 1.04 }))],
-    koro:   ['Kernhout',          'Alle opslag +4%',                     [{ t: 'opslag', x: 1.04 }]],
-    varo:   ['Trilsteen',         'Steen +5%',                           [{ t: 'prod', res: 'steen', x: 1.05 }]],
-    piko:   ['Lichtschelp',       'Lichtbollen +10% buit',               [{ t: 'lichtX', duur: 1, x: 1.1 }]],
-    brakka: ['Zware kei',         'Bouwtijd −4%',                        [{ t: 'bouwX', x: .96 }]],
-    sora:   ['Droomveer',         'Tevredenheid +1 in alle districten',  [{ t: 'tevAlle', plus: 1 }]],
-    liri:   ['Helend mos',        'Gebeurtenissen 5% korter',            [{ t: 'herstel', x: .95 }]],
-    niko:   ['Schildblad',        'Kans op bosgebeurtenissen −4%',       [{ t: 'gebKans', x: .96 }]],
-    nira:   ['Stroomsteen',       'Ketens verbruiken −3% input',         [{ t: 'ketenIn', x: .97 }]],
-    ori:    ['Herinneringskraal', 'Upgrades −2%',                        [{ t: 'upKost', x: .98 }]],
-    droki:  ['Zweefsteen',        'Gereedschap +5%',                     [{ t: 'prod', res: 'gereedschap', x: 1.05 }]],
-    seli:   ['Bindkoord',         'Verband-bonussen +3%',                [{ t: 'verband', plus: .03 }]],
-    elomi:  ['Symboolsteen',      'Kristallen +5%',                      [{ t: 'prod', res: 'kristal', x: 1.05 }]],
-    yomi:   ['Nachtoog',          'Offline-opbrengst +2%',               [{ t: 'offlineEff', plus: .02 }]],
-    kavo:   ['Doorgangssteen',    'Reistijd −8%',                        [{ t: 'reis', x: .92 }]],
-    veyra:  ['Bronsteen',         'Hergroei +2% Nova',                   [{ t: 'nova', x: 1.02 }]],
+    melo:   ['Kompas van de Verloren Gangen'],
+    tiku:   ['De Gouden Bouwershamer'],
+    beki:   ['Hart van de Hangtuin'],
+    koro:   ['Hart van de Oude Eik'],
+    varo:   ['Hart van de Kristalader'],
+    piko:   ['Oog van de Boomkruin'],
+    brakka: ['Hart van de Werkplaats'],
+    sora:   ['Hart van de Bessentuin'],
+    liri:   ['Hart van de Meesterlijke Formule'],
+    niko:   ['Hart van de Eeuwige Knoop'],
+    nira:   ['Hart van de Nevel'],
+    ori:    ['Hart van het Mechaniek'],
+    droki:  ['Hart van de Smederij'],
+    seli:   ['Hart van de Harmonie'],
+    elomi:  ['Hart van de Klank'],
+    yomi:   ['Hart van de Steenbewerker'],
+    kavo:   ['Hart van de Boomkruinen'],
+    veyra:  ['Hart van de Woudhoedster'],
   };
+  const reliekP = n => n > 0 ? RELIEK_P + RELIEK_TREDE * (n - 1) : 0;
+  // Instrumenten (Elomi): de Zangplek maakt ze van hout en lianen. Je betaalt er niets mee: je voorraad laat
+  // de Zangplek en de Ontmoetingsboom meer Flohara-energie maken (muziek bij de Oude Boom).
+  const INSTR = { x: .15 };
+  const instrF = n => 1 + INSTR.x * Math.log10(1 + Math.max(0, n));
   // Bronwerk (deel C): staat De oude bron op fase 5, dan neemt hij zeldzame grondstoffen op. Wat je inlegt blijft bewaard,
   // ook na Hergroei, dus een trede mag over meerdere rondes lopen. Elke trede +8% op alle productie; elke 5e trede ook +5% Nova.
   // Beproevingen (deel C): vanaf de derde Hergroei kun je een ronde met een beperking beginnen. Haal je in die ronde de
@@ -244,8 +251,8 @@ window.DATA = (() => {
     smidse:    { naam: 'Grote werkplaats',  d: 'Frikto', p: { gereedschap: 3.5 }, c: { hout: 8, steen: 2.5 }, k: { hout: 6000, steen: 1200, gereedschap: 100 }, w: 3 },
     slijperij: { naam: 'Slijperij',         d: 'Frikto', p: { kristal: .15 }, c: { steen: 3, gereedschap: .3 }, k: { hout: 3000, steen: 2000, gereedschap: 200 }, w: 2 },
     gerkist:   { naam: 'Gereedschapsopslag', d: 'Frikto', o: { gereedschap: 200 }, k: { hout: 200, steen: 50 } },
-    zangplek:  { naam: 'Zangplek',          d: 'Voelari', p: { energie: .02 }, k: { bladeren: 600, lianen: 250 }, w: 1 },
-    ontmoet:   { naam: 'Ontmoetingsboom',   d: 'Voelari', p: { energie: .15 }, k: { hout: 5000, kristal: 60, lianen: 800 }, w: 3 },
+    zangplek:  { naam: 'Zangplek',          d: 'Voelari', p: { energie: .02 }, kp: { instrument: .1 }, kc: { hout: .6, lianen: .3 }, instr: true, k: { bladeren: 600, lianen: 250 }, w: 1 },
+    ontmoet:   { naam: 'Ontmoetingsboom',   d: 'Voelari', p: { energie: .15 }, instr: true, k: { hout: 5000, kristal: 60, lianen: 800 }, w: 3 },
     geode:     { naam: 'Zingende geode',    d: 'Voelari', p: { kristal: .1 }, k: { lianen: 2000, energie: 30, kristal: 20 }, w: 2 },
     lichtkr:   { naam: 'Lichtkring',        d: 'Voelari', o: { energie: 150 }, k: { bladeren: 300, kristal: 5 } },
     brug:      { naam: 'Touwbrug',          d: 'Rikilari', brug: true, k: { lianen: 300, hout: 200 } },
@@ -432,5 +439,5 @@ window.DATA = (() => {
     { id: 'gm4', tak: 'Gemeenschap', extra: true, naam: 'Samen bouwen',    tekst: 'Upgrades naar een hogere fase 20% goedkoper', k: 100, eis: 'gm2', fx: [{ t: 'faseKost', x: .8 }] },
   ];
 
-  return { RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
+  return { RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
 })();

@@ -118,6 +118,7 @@ window.ART = (() => {
     gereedschap: '<path d="M4 13l6-6" stroke="#8a6238" stroke-width="2.2" stroke-linecap="round"/><path d="M8 3h6v4h-2l-3 -1z" fill="#b3ada2"/>',
     kristal: '<path d="M8 1 L13 6 L8 15 L3 6z" fill="#8fd3e8"/><path d="M3 6h10M8 1v14" stroke="#e6fbff" stroke-width=".8"/>',
     energie: '<circle cx="8" cy="8" r="7" fill="#c48ae8" opacity=".3"/><path d="M8 8 m0 -1 a1 1 0 1 1 -1 1 a2 2 0 1 1 2 2 a3 3 0 1 1 -3 -3 a4.5 4.5 0 1 1 4.5 4.5" stroke="#c48ae8" stroke-width="1.5" fill="none"/>',
+    instrument: '<path d="M5 2v9" stroke="#8a5a2b" stroke-width="1.6"/><ellipse cx="5" cy="12" rx="3.6" ry="2.8" fill="#d9a66b"/><path d="M9 3q4 1 4 5M9 6q2 .5 2 2.5" stroke="#d9a66b" stroke-width="1.3" fill="none"/>',
     nevelparel: '<circle cx="8" cy="9" r="5" fill="#eef8fc"/><circle cx="6.5" cy="7.5" r="1.5" fill="#fff"/><path d="M2 4q3-2 6 0t6 0" stroke="#cfe6ef" stroke-width="1.2" fill="none"/>',
     kroonhars: '<path d="M8 2 Q13 9 13 11 a5 5 0 0 1 -10 0 Q3 9 8 2z" fill="#f0b04a"/><circle cx="6.5" cy="10" r="1.3" fill="#ffe2a0"/>',
     wortelgloed: '<circle cx="8" cy="8" r="7" fill="#e2643a" opacity=".25"/><path d="M8 2v6M8 8 Q4 10 3 14M8 8 Q12 10 13 14M8 8v6" stroke="#e2643a" stroke-width="1.6" fill="none"/><circle cx="8" cy="8" r="2" fill="#ffb27a"/>',

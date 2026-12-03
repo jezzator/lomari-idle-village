@@ -41,6 +41,7 @@ function herstel(x) {
   const S0 = E.nieuw(); const S1 = Object.assign(S0, x);
   for (const k of ['lom', 'ooit', 'vondstBonus']) S1[k] = S1[k] || {}; S1.vondsten = S1.vondsten || []; S1.vondstTot = S1.vondstTot || 0; S1.vondstT = S1.vondstT || 0; S1.lichtT = S1.lichtT || 0; S1.gebeurtenissen = S1.gebeurtenissen || 0; S1.geb = S1.geb || []; S1.bouw = S1.bouw || []; S1.rune = S1.rune || {}; S1.act = S1.act || {}; S1.bouwKlaar = S1.bouwKlaar || []; S1.klok = S1.klok || 0; S1.gebT = S1.gebT || 0; S1.gave = S1.gave || { ...D.GAVE_START }; S1.gaveAan = S1.gaveAan || null; S1.gaveNieuw = []; S1.gaveKocht = S1.gaveKocht || {}; S1.reliek = S1.reliek || {}; S1.beproef = S1.beproef || null; S1.beproefKlaar = S1.beproefKlaar || {}; S1.jaar = S1.jaar || 0; S1.bronwerk = S1.bronwerk || { t: 0, in: {} };
   E.RK.forEach(k => S1.r[k] = S1.r[k] || 0); E.BK.forEach(b => { S1.n[b] = S1.n[b] || 0; S1.fase[b] = S1.fase[b] || 1; });
+  if (S1.lomV !== 2) { for (const l of Object.values(S1.lom)) l.boom = []; S1.act = {}; S1.lomV = 2; }   // canon-Lomari: nieuwe boom van 5 knopen, punten terug
   return S1;
 }
 function bewaar() { S.t = Date.now(); try { localStorage.setItem(SLEUTEL, JSON.stringify(S)); } catch (e) {} }
@@ -295,10 +296,10 @@ function boomHTML(id) {
 }
 const openBoom = new Set();
 function actHTML(id) {
-  const A = LM.ACT[id], C = LM.CFG, l = S.lom[id], a = S.act[id] || {};
-  const ult = A.fx ? `${A.naam}, twee keer zo sterk en vijf keer zo lang` : LM.ULT_DIRECT[A.direct];
-  let h = `<div class="act"><p><b>${A.naam}:</b> ${A.tekst}. <span class="nb" data-actst="${id}"></span></p><div class="rij"><button class="knop klein" data-act="${id}">Gebruik</button>`;
-  if (l.band >= C.ultBand) h += `<button class="knop klein ult" data-ult="${id}" title="${ult}">Ultiem · ${C.ultKost} Wortelgloed</button>`;
+  const A = LM.ACT[id], C = LM.CFG, l = S.lom[id], def = E.lomDef(id), dir = A.direct ? ' ' + LM.DIRECT[A.direct] : '';
+  let h = `<div class="act"><p><b>Actief · ${A.naam}:</b> +50% ${def.stat}, 30 sec.${dir}. Afkoeltijd 5 min. <span class="nb" data-actst="${id}"></span></p>`
+    + `<p><b>Ultiem · ${A.ult}:</b> +100% ${def.stat}, 60 sec.${dir}. Afkoeltijd 30 min.${l.band >= C.ultBand ? '' : ' Vanaf Band 20.'}</p><div class="rij"><button class="knop klein" data-act="${id}">Gebruik</button>`;
+  if (l.band >= C.ultBand) h += `<button class="knop klein ult" data-ult="${id}" title="${A.ult}">Ultiem</button>`;
   h += '</div>';
   if (l.band < C.bandMax && S.open.includes('Valunari')) h += `<button class="knop klein" data-bad="${id}" title="Nevelbad: direct een Band erbij">Nevelbad: naar Band ${l.band + 1} · ${E.badKost(S)} Nevelparels</button>`;
   if (l.band >= C.bandMax && l.band < C.bandTop) h += `<button class="knop klein" data-doorbreek="${id}">Naar Band ${l.band + 1} · ${C.bandWortel} Wortelgloed</button>`;
@@ -322,30 +323,38 @@ function bronwerkHTML() {
   return h + '</div>';
 }
 function tochtHTML(id, m) {
-  const [naam, tekst] = D.RELIEK[id], n = S.reliek[id] || 0;
+  const [naam] = D.RELIEK[id], n = S.reliek[id] || 0, tekst = `+${LM.pct(D.reliekP(n))} ${E.lomDef(id).stat}`;
   const kk = E.kernKost(S, id), t = S.lom[id].tocht;
-  let h = n ? `<p class="gave"><b>Reliek:</b> ${naam} ${D.ROMEIN[n - 1]} · ${tekst} per trede${n >= D.RELIEK_TOP ? ' · vol' : n >= D.RELIEK_MAX ? ' · tochten vol' : ''}</p>` : '';
+  let h = n ? `<p class="gave"><b>Reliek:</b> ${naam} ${D.ROMEIN[n - 1]} · ${tekst}${n >= D.RELIEK_TOP ? ' · vol' : n >= D.RELIEK_MAX ? ' · tochten vol' : ''}</p>` : '';
   if (kk !== null) h += `<button class="knop klein schatk" data-kern="${id}" title="Harskern: blijft na Hergroei">Harskern: naar ${D.ROMEIN[n]} · ${kk} Kroonhars</button>`;
   if (t && S.open.includes('Valunari')) h += t.gids ? '<p class="nb">Parelgids mee: dubbele reliekkans.</p>' : `<button class="knop klein schatk" data-gids="${id}" title="Reliekkans ×2 en een kwartier eerder terug">Parelgids · ${E.gidsKost(S)} Nevelparels</button>`;
   if (m.tocht && !t) h += `<div class="rij">${Object.entries(D.TOCHT).map(([k, T]) => `<button class="knop klein" data-tocht="${id}:${k}" ${E.tochtKan(S, id) ? '' : 'disabled'}>${T.naam}</button>`).join('')}</div>`;
   return h;
 }
+function gaveHTML(def) {
+  const x = E.lomDelen(S, def.id), tot = x.gave + x.boom + x.reliek + x.act;
+  const thuis = def.overal ? 'overal +15%' : `+15% in ${def.d}, elders +6%`;
+  const delen = [x.gave && `gave ${LM.pct(x.gave)}`, x.boom && `knopen ${LM.pct(x.boom)}`, x.reliek && `reliek ${LM.pct(x.reliek)}`, x.act && `vaardigheid ${LM.pct(x.act)}`].filter(Boolean).join(' + ');
+  return `<p class="gave"><b>Gave · ${def.gave}:</b> ${thuis} ${def.stat}. In het spel: ${def.spel}.</p>`
+    + `<p class="nb">Nu: +${LM.pct(tot)} ${def.stat}${delen ? ` (${delen})` : ''}</p>`;
+}
 function paneelLomari() {
   const m = E.mods(S), n = Object.keys(S.lom).length;
   let h = `<p class="intro">${n} van ${LM.L.length} ontmoet · eigen district 100%, elders 40% · reizen ${Math.round(LM.CFG.reisSec * m.reis / 60)} min</p>`;
-  if (S.vondsten.length) h += `<div class="kaart vd"><h2>Verborgen plekken</h2>` + S.vondsten.map((v, i) => `<div class="up"><div><h3>Melo vond een verborgen plek</h3><p>2 uur productie, of blijvend +1% ${RES[v.res].naam.toLowerCase()}</p></div>
+  if (S.vondsten.length) h += `<div class="kaart vd"><h2>Verborgen plekken</h2>` + S.vondsten.map((v, i) => `<div class="up"><div><h3>${v.mech ? 'Ori vond een mechanisme' : 'Melo vond een verborgen plek'}</h3><p>2 uur productie, of blijvend +1% ${RES[v.res].naam.toLowerCase()}</p></div>
     <div class="rij"><button class="knop klein" data-vondst="${i}" data-keuze="buit">Buit</button><button class="knop klein" data-vondst="${i}" data-keuze="bonus">+1% ${RES[v.res].naam.toLowerCase()}</button></div></div>`).join('') + '</div>';
   if (m.tocht) h += `<div class="kaart"><h2>Tochten</h2><p>${E.opTocht(S).length} van ${m.tocht} op pad</p>
     <p class="nb">${Object.values(D.TOCHT).map(T => `${T.naam}: ${duur(T.sec)}, ${Math.round(T.reliek * 100)}% kans op een reliek`).join(' · ')}</p></div>`;
   h += '<div class="lmgrid">' + LM.L.map(def => {
     const l = S.lom[def.id];
-    if (!l) return `<div class="lm slot" style="--dk:${DKLEUR[def.d]}"><img src="portret/${def.id}.jpg" alt=""><div><h3>${def.naam}</h3><p class="spec">${def.spec} · thuis in ${def.d}</p><p class="eis">${esc(E.eisLomTekst(def.eis))}</p></div></div>`;
+    if (!l) return `<div class="lm slot" style="--dk:${DKLEUR[def.d]}"><img src="portret/${def.id}.jpg" alt=""><div><h3>${def.naam}</h3><p class="spec">${def.titel} · thuis in ${def.d}</p><p class="eis">${esc(E.eisLomTekst(def.eis))}</p></div></div>`;
     const p = E.plek(S, def.id), sterk = !p ? null : (def.overal || p === def.d ? 100 : 40);
     const status = l.tocht ? `op ${D.TOCHT[l.tocht.soort].naam.toLowerCase()}, terug over <span data-tocht="${def.id}">${duur(l.tocht.over)}</span>` : l.reis > 0 ? `onderweg naar ${l.d}, nog <span data-reis="${def.id}">${duur(l.reis)}</span>` : !l.d ? 'vrij: gave werkt niet' : `in ${l.d} · ${sterk}%`;
     const opts = ['', ...S.open].map(d => `<option value="${d}" ${(l.d || '') === d ? 'selected' : ''}>${d || 'Vrij'}</option>`).join('');
     return `<div class="lm${l.d && !l.reis ? ' actief' : ''}" style="--dk:${DKLEUR[def.d]}"><img src="portret/${def.id}.jpg" alt="${def.naam}"${GROOT.has(def.id) ? ` data-groot="${def.id}" class="tikbaar" title="Bekijk ${def.naam}"` : ''}><div>
-      <h3>${def.naam} <span class="n">Band ${l.band}</span></h3><p class="spec">${def.spec} · thuis in ${def.d}</p>
-      <p class="gave"><b>Gave:</b> ${def.pasTekst(l.band)}</p>
+      <h3>${def.naam} <span class="n">Band ${l.band}</span></h3><p class="spec">${def.titel} · ${def.spec} · thuis in ${def.d}${def.later ? `, later ${def.later}` : ''}</p>
+      <p class="kar">${def.kar}</p>
+      ${gaveHTML(def)}
       <p class="st">${status}</p>
       <div class="bar" title="Band ${l.band + 1}"><i style="width:${l.band >= LM.CFG.bandTop ? 100 : Math.min(100, l.xp / E.xpNodig(l.band) * 100)}%"></i></div>
       ${l.tocht ? '' : `<label class="wl">Inzet <select data-wijs="${def.id}">${opts}</select></label>`}${tochtHTML(def.id, m)}${actHTML(def.id)}${boomHTML(def.id)}</div></div>`;
@@ -525,7 +534,7 @@ function ververs() {
     if (kp) kp.innerHTML = kost(c);
   });
   $$('[data-act]').forEach(el => { const id = el.dataset.act, a = S.act[id] || {}; el.disabled = !E.actKan(S, id, false);
-    const st = document.querySelector(`[data-actst="${id}"]`); if (st) st.textContent = !E.plek(S, id) ? 'Werkt alleen als ingezet.' : a.over > 0 ? `Loopt nog ${duur(a.over)}.` : a.cd > 0 ? `Weer klaar over ${duur(a.cd)}.` : 'Klaar.'; });
+    const st = document.querySelector(`[data-actst="${id}"]`); if (st) st.textContent = !E.plek(S, id) ? 'Werkt alleen als ingezet.' : a.over > 0 ? `Loopt nog ${duur(a.over)}.` : (a.cd > 0 ? `Weer klaar over ${duur(a.cd)}.` : 'Klaar.') + (a.ucd > 0 ? ` Ultiem weer klaar over ${duur(a.ucd)}.` : ''); });
   $$('[data-ult]').forEach(el => el.disabled = !E.actKan(S, el.dataset.ult, true));
   $$('[data-doorbreek]').forEach(el => el.disabled = !E.doorbreekKan(S, el.dataset.doorbreek));
   $$('[data-bad]').forEach(el => el.disabled = !E.badKan(S, el.dataset.bad));
@@ -581,11 +590,11 @@ function volTekst(nu, c, net) {
   return '';
 }
 // ---------- grondstof-uitleg ----------
-const HERKOMST = { nevelparel: 'Valunari', kroonhars: 'Kroveli', wortelgloed: 'Lomaruun', hout: 'Takelom', bladeren: 'Lomavii', lianen: 'Lomavii', voedsel: 'Moloro', steen: 'Dorukha', kristal: 'Dorukha', gereedschap: 'Frikto', energie: 'Voelari' };
+const HERKOMST = { nevelparel: 'Valunari', kroonhars: 'Kroveli', wortelgloed: 'Lomaruun', hout: 'Takelom', bladeren: 'Lomavii', lianen: 'Lomavii', voedsel: 'Moloro', steen: 'Dorukha', kristal: 'Dorukha', gereedschap: 'Frikto', energie: 'Voelari', instrument: 'Voelari' };
 const WAARVOOR = { nevelparel: 'sleutelknopen in de upgradebomen (5 per knoop), upgrades naar fase 6 tot 8, Nevelzicht (een upgrade direct afmaken), het Nevelbad (een Band erbij) en het Bronwerk', kroonhars: 'upgrades naar fase 5, 7 en 8, de Harszegel (een rune 1,5× sterker en blijvend) en het Bronwerk',
-  wortelgloed: 'De oude bron, de upgrade naar fase 8, ultieme vaardigheden (3 per keer) en Band boven de 30 (2 per Band)', hout: 'bijna elk gebouw', bladeren: 'woningen, Voelari en upgrades', lianen: 'bruggen, Hangtuinen en het openen van districten',
+  wortelgloed: 'De oude bron, de upgrade naar fase 8, Band boven de 30 (2 per Band)', hout: 'bijna elk gebouw', bladeren: 'woningen, Voelari en upgrades', lianen: 'bruggen, Hangtuinen en het openen van districten',
   voedsel: 'je bewoners: elke bewoner eet een beetje. Is het op, dan halveert alle andere productie', steen: 'grotere gebouwen en groeifase 3 en hoger',
-  gereedschap: 'groeifase 3 en hoger', kristal: 'magische upgrades en Voelari', energie: 'magische upgrades en de Hergroei' };
+  gereedschap: 'groeifase 3 en hoger', kristal: 'magische upgrades en Voelari', instrument: 'niets: je betaalt er niet mee. Hoe meer je er hebt, hoe meer Flohara-energie de Zangplek en de Ontmoetingsboom maken. Elomi verhoogt de opbrengst', energie: 'magische upgrades en de Hergroei' };
 function uitleg(k) {
   const m = E.mods(S), R = E.rates(S, m);
   const makers = E.BK.filter(b => B[b].p?.[k]), opslag = E.BK.filter(b => B[b].o?.[k]), verbruik = E.BK.filter(b => B[b].c?.[k] && S.n[b]);
@@ -658,7 +667,7 @@ $('#paneel').addEventListener('click', e => { const g = e.target.closest('[data-
 $('#paneel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.act || d.ult) { const id = d.act || d.ult, ult = !!d.ult, r = E.gebruik(S, id, ult); if (r) { const A = LM.ACT[id];
-      toast(`${E.lomDef(id).naam}: ${ult ? 'ultieme ' : ''}${A.naam}${r.vondsten ? ` · ${r.vondsten} verborgen ${r.vondsten > 1 ? 'plekken' : 'plek'}` : r.res ? ` · +${fmt(r.v)} ${RES[r.res].naam.toLowerCase()}` : r.geb !== undefined ? ` · ${r.geb} ${r.geb === 1 ? 'gebeurtenis' : 'gebeurtenissen'} voorbij` : r.reis !== undefined ? ` · ${r.reis} aangekomen` : r.bouw !== undefined ? ` · ${r.bouw} ${r.bouw === 1 ? 'upgrade' : 'upgrades'} sneller` : ''}`); E.tel(S, 'act'); klank('vaardig'); after(); } }
+      toast(`${E.lomDef(id).naam}: ${ult ? A.ult : A.naam}${r.vondsten ? ` · ${A.direct === 'mech' ? 'een mechanisme' : 'een verborgen plek'} gevonden` : r.vondsten === 0 ? ' · niets gevonden' : r.geb !== undefined ? ` · ${r.geb} ${r.geb === 1 ? 'gebeurtenis' : 'gebeurtenissen'} sneller voorbij` : r.tocht !== undefined ? ` · ${r.tocht} op tocht` : r.bouw !== undefined ? ` · ${r.bouw} ${r.bouw === 1 ? 'upgrade' : 'upgrades'} sneller` : ''}`); E.tel(S, 'act'); klank('vaardig'); after(); } }
   else if (d.leg) { const t0 = S.bronwerk.t, v = E.leg(S, d.leg); if (v) { E.tel(S, 'leg'); toast(S.bronwerk.t > t0 ? `Het Bronwerk bereikt trede ${S.bronwerk.t}` : `${fmt(v)} ${RES[d.leg].naam.toLowerCase()} in de bron gelegd`); after(); } }
   else if (d.tocht) { const [id, k] = d.tocht.split(':'); if (E.stuur(S, id, k)) { toast(`${E.lomDef(id).naam} vertrekt op een ${D.TOCHT[k].naam.toLowerCase()}`); E.tel(S, 'tocht'); klank('tocht'); after(); } }
   else if (d.doorbreek) { if (E.doorbreek(S, d.doorbreek)) { E.tel(S, 'doorbreek'); toast(`${E.lomDef(d.doorbreek).naam} bereikt Band ${S.lom[d.doorbreek].band}`); klank('upgrade'); after(); } }
