@@ -31,6 +31,17 @@ function duur(s) {
 const ico = k => window.ART ? ART.res(k) : `<i style="background:${RES[k].kleur}"></i>`;
 const kost = c => Object.entries(c).map(([k, v]) => `<span class="kc" data-r="${k}" data-v="${v}">${ico(k)}${fmt(v)} ${RES[k].naam.toLowerCase()}</span>`).join('');
 
+// ---------- knoppen ----------
+// Alle knopafbeeldingen staan in knoppen/<naam>_<toestand>.png. Een knop krijgt data-knop="<naam>";
+// CSS kiest dan normaal / geselecteerd (aria-selected of .aan) / vergrendeld (disabled). Nieuwe knop = naam hier toevoegen.
+const KNOPPEN = ['nav_dorp', 'nav_lomari', 'nav_gebieden', 'nav_taken', 'nav_meer', 'actie_verzamelen', 'actie_bouwen', 'actie_upgraden', 'actie_toewijzen'];
+{ const st = document.createElement('style'); st.textContent = KNOPPEN.map(k => `[data-knop=${k}]{--kn:url(knoppen/${k}_normaal.png);--kg:url(knoppen/${k}_geselecteerd.png);--kv:url(knoppen/${k}_vergrendeld.png)}`).join('');
+  document.head.append(st); }
+// Navigatie: welke navigatieknop hoort bij welk paneel (Meer bundelt Upgrades, Sterrenstam en Instellingen).
+const NAV = { dorp: 'dorp', lomari: 'lomari', gebieden: 'gebieden', prest: 'prest', meer: 'meer', upgrades: 'meer', stam: 'meer', instel: 'meer' };
+const akKnop = (k, attr, label, onder = '') => `<span class="akw"><button class="ak" data-knop="actie_${k}" ${attr} aria-label="${label}"></button>${onder}</span>`;
+function navSel() { const n = ladeOpen ? NAV[tab] : 'dorp'; $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === n)); }
+
 // ---------- state ----------
 let flits = null, faseMoment = null, testUit = '', testBezig = false, S, tab = 'dorp', sel = 'Takelom', modus = 1, sig = '', melding = [];
 function laad() {
@@ -189,7 +200,7 @@ function paneelDorp() {
       if (bz) fz = `<div class="fase bouwk">${naar}<div><b>Fase ${f + 1} wordt gebouwd</b><br>Klaar over <span data-bouwover="${b}"></span></div><div class="bar"><i data-bouwbar="${b}"></i></div><div class="rij"><button class="knop klein" data-bouwhelp="${b}">Help bouwen</button>${S.open.includes('Valunari') ? `<button class="knop klein" data-zicht="${b}" title="Nevelzicht: 2 Nevelparels per kwartier dat nog over is">Nevelzicht: nu klaar · <span data-zichtk="${b}"></span> Nevelparels</button>` : ''}</div></div>`;
       else if (bezig && n >= dr) fz = `<small class="nb">Fase ${f + 1} kan na ${B[bezig.b].naam} (één tegelijk per district)</small>`;
       else fz = E.faseKlaar(S, b)
-        ? `<div class="fase">${naar}<div><b>Upgrade naar fase ${f + 1}: ${D.FASE_NAAM[f]}</b><br>${effect} ${duur(E.bouwTijd(S, b))} bouwen.</div><span class="kost">${kost(E.faseKost(S, b))}</span><button class="knop klein" data-fase="${b}">Upgrade naar fase ${f + 1}</button></div>`
+        ? `<div class="fase">${naar}<div><b>Upgrade naar fase ${f + 1}: ${D.FASE_NAAM[f]}</b><br>${effect} ${duur(E.bouwTijd(S, b))} bouwen.</div><span class="kost">${kost(E.faseKost(S, b))}</span>${akKnop('upgraden', `data-fase="${b}"`, `Upgrade naar fase ${f + 1}`)}</div>`
         : `<div class="bar" title="Naar groeifase ${f + 1}"><i style="width:${Math.min(100, n / dr * 100)}%"></i></div><small class="nb">Fase ${f + 1} (${y.bed ? `+${Math.round(BAL.faseBed * 100)}% bedden` : '×2'}): ${n} / ${dr}</small>`;
     } else if (fb) fz = `<small class="nb">Hoogste fase</small>`;
     if (y.p && (f >= D.runeFase || S.zegel?.[b])) fz += runeHTML(b);
@@ -199,7 +210,7 @@ function paneelDorp() {
     h += `<div class="gb${flits === b ? ' flits' : ''}${faseMoment === b ? ' groei' : ''}" data-gb="${b}"><div class="ico">${gebouwIco(b, f)}</div><div class="gi">
       <h3>${y.naam} <span class="n">${n}</span>${fb ? `<span class="fn">fase ${f} van ${BAL.faseMax}: ${D.FASE_NAAM[f - 1]}</span>` : ''}</h3><p>${wat}</p>
       <p class="kost" data-kost="${b}"></p>${fz}${upl}</div>
-      <button class="knop" data-buy="${b}"></button></div>`;
+      ${akKnop('bouwen', `data-buy="${b}"`, `Bouw ${y.naam}`, `<small data-buyt="${b}"></small>`)}</div>`;
   }
   return h;
 }
@@ -368,7 +379,7 @@ function paneelLomari() {
       ${gaveHTML(def)}
       <p class="st">${status}</p>
       <div class="bar" title="Band ${l.band + 1}"><i style="width:${l.band >= LM.CFG.bandTop ? 100 : Math.min(100, l.xp / E.xpNodig(l.band) * 100)}%"></i></div>
-      ${l.tocht ? '' : `<label class="wl">Inzet <select data-wijs="${def.id}">${opts}</select></label>`}${tochtHTML(def.id, m)}${actHTML(def.id)}${boomHTML(def.id)}</div></div>`;
+      ${l.tocht ? '' : `<label class="wlk"><span class="ak" data-knop="actie_toewijzen" aria-hidden="true"></span><select data-wijs="${def.id}" aria-label="Toewijzen: ${def.naam}">${opts}</select><small>${l.d || 'Vrij'}</small></label>`}${tochtHTML(def.id, m)}${actHTML(def.id)}${boomHTML(def.id)}</div></div>`;
   }).join('') + '</div>';
   h += `<h2 class="cat"><span>❦</span>Verbanden</h2>`;
   h += LM.V.map(v => {
@@ -484,6 +495,18 @@ function weekHTML() {
   const w = E.weekDoel(S, dezeWeek()), st = E.doelStand(S, w), klaar = st >= w.n;
   return `<div class="kaart"><h2>Weekdoel</h2><p class="nb">Tot zondag · ${D.WEEK_NOVA} Nova</p><div class="doel${w.op ? ' heb' : ''}"><div><b>${D.WEEKDOEL[w.k].tekst(w.n)}</b><div class="bar"><i style="width:${st / w.n * 100}%"></i></div><small>${fmt(st)} / ${fmt(w.n)}</small></div>${w.op ? '<span class="nb">✓ Opgehaald</span>' : `<button class="knop klein" data-week="1"${klaar ? '' : ' disabled'}>Haal Nova</button>`}</div></div>`;
 }
+// Gebieden: overzicht van districten en ontdekte gebieden; tik = naar dat deel van het dorp.
+function paneelGebieden() {
+  const rij = (d, x, gebied) => { const open = S.open.includes(d), hier = open ? E.inDistrict(S, d).map(id => E.lomDef(id).naam) : [];
+    return `<button class="${open ? '' : 'dicht'}" data-ga="${d}" style="--dk:${DKLEUR[d]}" ${!open && gebied ? 'disabled' : ''}>${window.ART ? ART.embleem(d, DKLEUR[d]) : ''}<b>${d}</b><small>${open ? x.functie + (hier.length ? ' · ' + hier.join(', ') : '') : gebied ? 'Nog niet ontdekt' : 'Nog dicht'}</small></button>`; };
+  return `<h2 class="cat"><span>❦</span>Districten</h2><div class="gbl">${Object.entries(D.DISTRICTS).map(([d, x]) => rij(d, x, false)).join('')}</div>
+    <h2 class="cat"><span>✦</span>Gebieden</h2><div class="gbl">${Object.entries(D.GEBIEDEN).map(([d, x]) => rij(d, x, true)).join('')}</div>`;
+}
+// Meer: de overige onderdelen.
+function paneelMeer() {
+  const n = $('#upn').textContent;
+  return `<div class="meerk"><button data-tab-ga="upgrades">Upgrades${n ? `<span class="bdg" style="position:static">${n}</span>` : '<small>verbeteringen</small>'}</button><button data-tab-ga="stam">Sterrenstam<small>Nova en Hergroei</small></button><button data-tab-ga="instel">Instellingen<small>muziek, geluid, opslag</small></button></div>`;
+}
 function paneelPrest() {
   const n = E.achAantal(S);
   return doelHTML() + `<h2 class="cat"><span>✪</span>Prestaties</h2><p class="intro">${n} / ${D.ACH.length} · elk +1% productie</p><div class="bar"><i style="width:${n / D.ACH.length * 100}%"></i></div><div class="achgrid">` +
@@ -518,12 +541,12 @@ function maakSig() {
 }
 function render() {
   sig = maakSig();
-  $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  navSel();
   $('#ladetitel').textContent = tab === 'dorp' ? '' : TITEL[tab];
   $('#lade').dataset.tab = tab;
   hotspots();
   const scroll = $('#paneel').scrollTop, oud = anker && $('#paneel').querySelector(anker), y0 = oud?.getBoundingClientRect().top;
-  $('#paneel').innerHTML = { dorp: paneelDorp, lomari: paneelLomari, upgrades: paneelUpgrades, stam: paneelStam, prest: paneelPrest, instel: paneelInstel }[tab]();
+  $('#paneel').innerHTML = { dorp: paneelDorp, lomari: paneelLomari, upgrades: paneelUpgrades, stam: paneelStam, prest: paneelPrest, instel: paneelInstel, gebieden: paneelGebieden, meer: paneelMeer }[tab]();
   $('#paneel').scrollTop = scroll;
   // De knop waarop net getikt is blijft onder de vinger staan, ook als de tekst erboven langer of korter wordt.
  flits = null; faseMoment = null;
@@ -540,8 +563,9 @@ function ververs() {
   $$('[data-buy]').forEach(el => {
     const b = el.dataset.buy, n = modus === 'max' ? Math.max(1, E.maxN(S, b, m)) : modus, c = E.kostVanN(S, b, n, m);
     const kp = document.querySelector(`[data-kost="${b}"]`);
-    if (B[b].max && S.n[b] >= B[b].max) { el.textContent = 'Gebouwd'; el.disabled = true; if (kp) kp.innerHTML = ''; return; }
-    const pastNiet = !E.past(S, c, m); el.textContent = pastNiet ? 'Opslag te klein' : `Bouw ${n > 1 ? n + '×' : ''}`.trim(); el.disabled = pastNiet || !E.kan(S, c);
+    const bt = document.querySelector(`[data-buyt="${b}"]`), zet = t => { if (bt) bt.textContent = t; else el.textContent = t; };
+    if (B[b].max && S.n[b] >= B[b].max) { zet('Gebouwd'); el.disabled = true; if (kp) kp.innerHTML = ''; return; }
+    const pastNiet = !E.past(S, c, m), kan = E.kan(S, c); zet(pastNiet ? 'Opslag te klein' : !kan ? 'Te weinig' : n > 1 ? n + '×' : ''); el.disabled = pastNiet || !kan;
     if (kp) kp.innerHTML = kost(c);
   });
   $$('[data-act]').forEach(el => { const id = el.dataset.act, a = S.act[id] || {}; el.disabled = !E.actKan(S, id, false);
@@ -627,9 +651,9 @@ $('#db').onclick = e => { const b = e.target.closest('[data-ga]'); if (b) { $('#
 
 // ---------- lade ----------
 let ladeOpen = false;
-const TITEL = { dorp: 'Dorp', lomari: 'Lomari', upgrades: 'Upgrades', stam: 'Sterrenstam', prest: 'Doelen en prestaties', instel: 'Instellingen' };
+const TITEL = { dorp: 'Dorp', lomari: 'Lomari', upgrades: 'Upgrades', stam: 'Sterrenstam', prest: 'Taken', instel: 'Instellingen', gebieden: 'Gebieden', meer: 'Meer' };
 function lade(open) {
-  ladeOpen = open; $('#lade').classList.toggle('open', open); document.body.classList.toggle('lade-open', open);
+  ladeOpen = open; $('#lade').classList.toggle('open', open); navSel(); document.body.classList.toggle('lade-open', open);
   $('#ladetitel').textContent = tab === 'dorp' ? '' : TITEL[tab];
   if (open) $('#paneel').scrollTop = 0;
 }
@@ -650,7 +674,9 @@ function naarDistrict(d) {
 }
 
 // ---------- invoer ----------
-$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (ladeOpen && tab === b.dataset.tab) return lade(false); tab = b.dataset.tab; render(); lade(true); };
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.tab;
+  if (t === 'dorp' || (ladeOpen && NAV[tab] === t)) { if (t === 'dorp') tab = 'dorp'; return lade(false); }
+  tab = t; render(); lade(true); };
 $('#gebieden').onclick = e => { const b = e.target.closest('[data-sel]'); if (b) naarDistrict(b.dataset.sel); };
 function helpGeb(k) {
   const r = E.help(S, k); if (!r) return;
@@ -659,14 +685,14 @@ function helpGeb(k) {
 function helpBouw(b) { if (E.helpBouw(S, b)) { E.tel(S, 'help'); klank('help'); meldBouw(); ververs(); } }
 function meldBouw() { if (!S.bouwKlaar?.length) return; for (const b of S.bouwKlaar) toast(`${B[b].naam} is klaar: fase ${S.fase[b]}, ${B[b].bed ? "meer bedden" : "productie ×2"}`); faseMoment = S.bouwKlaar.at(-1); faseFx(faseMoment); S.bouwKlaar = []; render(); }
 $('#spots').onclick = e => { const bh = e.target.closest('[data-bouwhelp]'); if (bh) return helpBouw(bh.dataset.bouwhelp); const h = e.target.closest('[data-help]'); if (h) return helpGeb(+h.dataset.help); const b = e.target.closest('[data-sel]'); if (b) naarDistrict(b.dataset.sel); };
-let tikTijden = [];
+let tikTijden = [], verzAan = 0;
 $('#verzamel').onclick = () => {
   const nu = performance.now(); if (nu - (tikTijden.at(-1) || 0) < 200) return;   // max 5 tikken per seconde
   S.tikken = (S.tikken || 0) + 1; tikTijden = tikTijden.filter(t => nu - t < 3000); tikTijden.push(nu);
   const ritme = E.mods(S).ritme && tikTijden.length >= 10; if (ritme) tikTijden = [];
   const uit = E.verzamel(S, 1, ritme ? 4 : 1), f = document.createElement('span'); f.className = 'zweef' + (ritme ? ' ritme' : '');
   f.innerHTML = (ritme ? '<b>Ritme ×4</b> ' : '') + Object.entries(uit).filter(([, v]) => v > 0).map(([k, v]) => `${ico(k)}+${fmt(v)}`).join(' ');
-  E.tel(S, 'tik'); if (E.isNacht(S)) { E.tel(S, 'nachttik'); S.nachtTik = (S.nachtTik || 0) + 1; S.tel.nachtTikMax = Math.max(S.tel.nachtTikMax || 0, S.nachtTik); } $('#verzamel').after(f); setTimeout(() => f.remove(), 900); klank(ritme ? 'ritme' : 'tik'); ververs();
+  E.tel(S, 'tik'); if (E.isNacht(S)) { E.tel(S, 'nachttik'); S.nachtTik = (S.nachtTik || 0) + 1; S.tel.nachtTikMax = Math.max(S.tel.nachtTikMax || 0, S.nachtTik); } $('#verzamel').after(f); setTimeout(() => f.remove(), 900); $('#verzamel').classList.add('aan'); clearTimeout(verzAan); verzAan = setTimeout(() => $('#verzamel').classList.remove('aan'), 160); klank(ritme ? 'ritme' : 'tik'); ververs();
 };
 // Grote tekeningen van de Lomari (portret/groot/); tik op het portret in het Lomari-paneel.
 const GROOT = new Set(['beki', 'brakka', 'droki', 'elomi', 'kavo', 'koro', 'liri', 'melo', 'niko', 'nira', 'ori', 'piko', 'seli', 'sora', 'tiku', 'varo', 'veyra', 'yomi']);
