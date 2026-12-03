@@ -34,7 +34,7 @@ const kost = c => Object.entries(c).map(([k, v]) => `<span class="kc" data-r="${
 // ---------- knoppen ----------
 // Alle knopafbeeldingen staan in knoppen/<naam>_<toestand>.png. Een knop krijgt data-knop="<naam>";
 // CSS kiest dan normaal / geselecteerd (aria-selected of .aan) / vergrendeld (disabled). Nieuwe knop = naam hier toevoegen.
-const KNOPPEN = ['nav_dorp', 'nav_lomari', 'nav_gebieden', 'nav_taken', 'nav_meer', 'actie_verzamelen', 'actie_bouwen', 'actie_upgraden', 'actie_toewijzen'];
+const KNOPPEN = ['nav_dorp', 'nav_lomari', 'nav_gebieden', 'nav_taken', 'nav_meer', 'nav_sterrenstam', 'actie_verzamelen', 'actie_bouwen', 'actie_upgraden', 'actie_toewijzen'];
 { const st = document.createElement('style'); st.textContent = KNOPPEN.map(k => `[data-knop=${k}]{--kn:url(knoppen/${k}_normaal.png);--kg:url(knoppen/${k}_geselecteerd.png);--kv:url(knoppen/${k}_vergrendeld.png)}`).join('');
   document.head.append(st); }
 // Navigatie: welke navigatieknop hoort bij welk paneel (Meer bundelt Upgrades, Sterrenstam en Instellingen).
