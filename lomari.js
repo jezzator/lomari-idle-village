@@ -151,7 +151,7 @@ window.LOM = (() => {
   function pct(x) { return n1(x * 100) + '%'; }
   function n1(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
 
-  // Verbanden: fx alleen voor wat in deel A werkt; b: true = effect volgt in deel B
+  // Verbanden: alle 26 werken; Seli (verbandPlus) versterkt hun effect
   const V = [
     { id: 'diepe',   naam: 'Diepe stilte',     leden: ['melo', 'varo', 'yomi'], tekst: 'Dubbele vondstkans', fx: [{ t: 'vondstX', x: 2 }] },
     { id: 'openw',   naam: 'Open wegen',       leden: ['melo', 'kavo'], tekst: 'Ontdekte gebieden direct verbonden', fx: [{ t: 'openWegen' }] },
@@ -167,16 +167,16 @@ window.LOM = (() => {
     { id: 'wacht',   naam: 'Wachtlijn',        leden: ['niko', 'varo'], tekst: 'Geen instortingen meer', fx: [{ t: 'geenGeb', id: 'instorting' }] },
     { id: 'schild',  naam: 'Schild en zorg',   leden: ['niko', 'liri'], tekst: 'Schade door gebeurtenissen maximaal de helft', fx: [{ t: 'schild' }] },
     { id: 'voorh',   naam: 'Voorhoede',        leden: ['niko', 'brakka'], tekst: 'Elke storm levert 1 uur houtproductie op', fx: [{ t: 'voorhoede' }] },
-    { id: 'stevig',  naam: 'Stevige grond',    leden: ['koro', 'brakka'], tekst: 'Gebouwen in groeifase 4 en 5 +25% opslag', b: true },
+    { id: 'stevig',  naam: 'Stevige grond',    leden: ['koro', 'brakka'], tekst: 'Grondstoffen met een productiegebouw in fase 4 of hoger +25% opslag', fx: [{ t: 'stevig', x: 1.25 }] },
     { id: 'steen',   naam: 'Steenvast',        leden: ['koro', 'varo'], tekst: 'Steenopslag ×2', fx: [{ t: 'capRes', res: 'steen', x: 2 }] },
     { id: 'kist',    naam: 'Gereedschapskist', leden: ['koro', 'droki'], tekst: 'Gereedschapsopslag ×2', fx: [{ t: 'capRes', res: 'gereedschap', x: 2 }] },
     { id: 'water',   naam: 'Waterrad',         leden: ['nira', 'droki'], tekst: 'Ketens in Frikto +20%', fx: [{ t: 'prod', d: 'Frikto', x: 1.2 }] },
     { id: 'rivier',  naam: 'Rivierweg',        leden: ['nira', 'kavo'], tekst: 'Lomavii is verbonden met alle districten', fx: [{ t: 'rivier' }] },
     { id: 'kennis',  naam: 'Oude kennis',      leden: ['ori', 'elomi'], tekst: 'Runen kosten 20% minder kristallen', fx: [{ t: 'runeKost', x: .8 }] },
     { id: 'herin',   naam: 'Herinnerde bron',  leden: ['ori', 'veyra'], tekst: 'Hergroei levert 10% meer op', fx: [{ t: 'nova', x: 1.1 }] },
-    { id: 'terug',   naam: 'Teruggewonnen',    leden: ['ori', 'droki'], tekst: 'Automatisch bouwen kiest de beste prijs per effect', b: true },
+    { id: 'terug',   naam: 'Teruggewonnen',    leden: ['ori', 'droki'], tekst: 'Wat vanzelf gebouwd of geüpgraded wordt, kost 15% minder', fx: [{ t: 'autoKost', x: .85 }] },
     { id: 'lieder',  naam: 'Oude liederen',    leden: ['seli', 'elomi'], tekst: 'Voelari levert +10% Flohara-energie', fx: [{ t: 'prod', d: 'Voelari', x: 1.1 }] },
-    { id: 'nacht',   naam: 'Nachtlicht',       leden: ['piko', 'yomi'], tekst: "'s Nachts kan een lichtbol Nachtbloesem opleveren", b: true },
+    { id: 'nacht',   naam: 'Nachtlicht',       leden: ['piko', 'yomi'], tekst: "'s Nachts levert een gevangen lichtbol het dubbele op", fx: [{ t: 'nachtBolX', x: 2 }] },
     { id: 'oorspr',  naam: 'Oorsprong',        leden: ['elomi', 'veyra'], tekst: 'Magische upgrades kosten 15% minder energie', fx: [{ t: 'magieE', x: .85 }] },
     { id: 'stil',    naam: 'Stille bron',      leden: ['yomi', 'veyra'], tekst: 'Offline Flohara-energie +25%', fx: [{ t: 'offlineEnergie', x: 1.25 }] },
   ];

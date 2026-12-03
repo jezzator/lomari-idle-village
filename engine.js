@@ -75,7 +75,7 @@ window.ENGINE = (() => {
       faseKost: 1, auto: {}, offline: BAL.offlineUren, magieMax: BAL.magieMax, start: {}, startOpen: [], faseMin: 0,
       verzamel: 1, capD: {}, capRes: {}, kostRes: {}, faseHoog: 1, ketenIn: 1, upKost: 1, offlineEff: 0, tev: {}, drukte: 0,
       verbandPlus: 0, verbind: 0, vondst: 0, vondstX: 1, licht: 0, lichtDuur: 1, lichtX: 1, reis: 1, rivier: false, novaX: 1,
-      magieE: 1, offlineEnergie: 1, veyra: false, verbanden: [], tikX: 1, alles: 1, nachtTik: 1, lichtVaak: 1, gaveDuur: 1, bedX: 1, doelPlus: 0, tocht: 0, tikRes: [], ritme: false, tikLomari: 0, tikSec: BAL.verzamelSec, mandSec: 10,
+      magieE: 1, offlineEnergie: 1, veyra: false, verbanden: [], tikX: 1, alles: 1, nachtTik: 1, lichtVaak: 1, gaveDuur: 1, bedX: 1, doelPlus: 0, tocht: 0, tikRes: [], ritme: false, tikLomari: 0, tikSec: BAL.verzamelSec, mandSec: 10, stevig: 1, autoKost: 1, nachtBolX: 1,
       herstel: 1, resD: {}, reliekX: 1, tochtX: 1, verbindX: 1, steenKeten: 1, vondstOri: 0, gebKans: 1, gebKansT: {}, geenGeb: {}, nacht: 0, nachtTev: 0, tevHerstel: 1, schild: false, voorhoede: false, geenNacht: false, bouwX: 1, bouwD: {}, runeKost: 1, tochtBuit: 1, ambKost: 1, openWegen: false, ketenPlant: 1, tevAlle: 0, helpPer: 0, helpMax: 0, hongerF: .5 };
     const zet = (e, s = 1) => {               // s = sterkte (1 of 0,4); vermenigvuldigers schalen als 1 + (x−1)·s
       const sx = x => 1 + (x - 1) * s;
@@ -95,6 +95,9 @@ window.ENGINE = (() => {
       else if (e.t === 'faseBij') m.faseMin += e.min;
       else if (e.t === 'verzamel') m.verzamel *= sx(e.x);
       else if (e.t === 'capD') for (const k of LM.OPSLAG_D[e.d] || []) m.capD[k] = (m.capD[k] || 1) * sx(e.x);
+      else if (e.t === 'stevig') m.stevig *= sx(e.x);
+      else if (e.t === 'autoKost') m.autoKost *= sx(e.x);
+      else if (e.t === 'nachtBolX') m.nachtBolX *= sx(e.x);
       else if (e.t === 'capRes') m.capRes[e.res] = (m.capRes[e.res] || 1) * sx(e.x);
       else if (e.t === 'kostRes') for (const k of e.res) m.kostRes[k] = (m.kostRes[k] || 1) * sx(e.x);
       else if (e.t === 'faseHoog') m.faseHoog *= sx(e.x);
@@ -249,7 +252,8 @@ window.ENGINE = (() => {
   const banen = S => BK.reduce((a, b) => a + S.n[b] * (B[b].w || 0), 0);
   // Opslag = basis + opslaggebouwen + een buffer van BAL.opslagUren productie, alles × opslagbonussen
   const cap = (S, k, m, R = rates(S, m)) => (RES[k].cap + BK.reduce((a, b) => a + (B[b].o?.[k] || 0) * (BAL.opslagGroei ** S.n[b] - 1) / (BAL.opslagGroei - 1), 0)
-    + R.prod[k] * 3600 * BAL.opslagUren) * m.opslag * (m.capD[k] || 1) * (m.capRes[k] || 1);
+    + R.prod[k] * 3600 * BAL.opslagUren) * m.opslag * (m.capD[k] || 1) * (m.capRes[k] || 1)
+    * (m.stevig > 1 && BK.some(b => B[b].p?.[k] && S.n[b] > 0 && S.fase[b] >= 4) ? m.stevig : 1);   // Stevige grond
   // Grondstof erbij: tot de opslaggrens; offline (m.geenCap) zonder grens. Wat al boven de grens zit, blijft staan.
   function vul(S, k, v, m, R) {
     const voor = S.r[k], na = Math.max(0, voor + v);
@@ -439,15 +443,17 @@ window.ENGINE = (() => {
   const upKost = (S, u, m = mods(S)) => Object.fromEntries(Object.entries(u.k).map(([k, v]) => [k, v * m.upKost]));
   const magieKost = (S, m = mods(S)) => { const c = D.magieKost(S.magie); return { kristal: c.kristal * m.upKost, energie: c.energie * m.upKost * m.magieE }; };
 
-  function koop(S, b, n = 1) {
+  // auto: vanzelf gekocht (Teruggewonnen maakt dat goedkoper)
+  const autoX = (c, m) => { if (m.autoKost < 1) for (const k in c) c[k] *= m.autoKost; return c; };
+  function koop(S, b, n = 1, auto = false) {
     const m = mods(S); if (!S.open.includes(B[b].d)) return false;
     if (B[b].max && S.n[b] + n > B[b].max) return false;
-    const c = kostVanN(S, b, n, m); if (!kan(S, c)) return false;
+    const c = kostVanN(S, b, n, m); if (auto) autoX(c, m); if (!kan(S, c)) return false;
     betaal(S, c); S.n[b] += n; return true;
   }
-  function groei(S, b) {
+  function groei(S, b, auto = false) {
     const m = mods(S); if (!faseKlaar(S, b, m)) return false;
-    const c = faseKost(S, b, m); if (!kan(S, c)) return false;
+    const c = faseKost(S, b, m); if (auto) autoX(c, m); if (!kan(S, c)) return false;
     betaal(S, c); const t = bouwTijd(S, b, m); S.bouw = S.bouw || [];
     if (t <= 0) { S.fase[b]++; geefGave(S, 'groei'); } else S.bouw.push({ b, over: t, duur: t });
     return true;
@@ -527,10 +533,10 @@ window.ENGINE = (() => {
     const m = mods(S), gedaan = [], a = id => autoAan(S, id, m);
     if (a('verzamel')) { S.verzamelT += dt; while (S.verzamelT >= m.mandSec) { S.verzamelT -= m.mandSec; verzamel(S, 1, BAL.mandX); } }
     if (a('wonen') && bedden(S, m) < banen(S) * (1 + (m.helpPer ? m.helpMax / m.helpPer : 0)) + 1) {
-      for (const b of ['familie', 'nest']) if (S.open.includes(B[b].d) && koop(S, b)) { gedaan.push(b); break; }
+      for (const b of ['familie', 'nest']) if (S.open.includes(B[b].d) && koop(S, b, 1, true)) { gedaan.push(b); break; }
     }
-    if (a('voedsel')) { const R = rates(S, m); if (R.prod.voedsel < R.use.voedsel * 1.05 && koop(S, 'bessen')) gedaan.push('bessen'); }
-    if (a('fase')) for (const b of BK) if (faseKlaar(S, b, m) && groei(S, b)) gedaan.push('fase ' + b);
+    if (a('voedsel')) { const R = rates(S, m); if (R.prod.voedsel < R.use.voedsel * 1.05 && koop(S, 'bessen', 1, true)) gedaan.push('bessen'); }
+    if (a('fase')) for (const b of BK) if (faseKlaar(S, b, m) && groei(S, b, true)) gedaan.push('fase ' + b);
     return gedaan;
   }
 
@@ -659,7 +665,7 @@ window.ENGINE = (() => {
   function vangBol(S) {
     if (!S.bol) return null; S.bol = null; tel(S, 'bolTot'); if (isNacht(S)) tel(S, 'nachtBol');
     const m = mods(S), R = rates(S, m), opt = RK.filter(k => R.prod[k] > 0); if (!opt.length) return null;
-    const k = opt[Math.floor(Math.random() * opt.length)], v = R.prod[k] * C.lichtBuitSec * m.lichtX;
+    const k = opt[Math.floor(Math.random() * opt.length)], v = R.prod[k] * C.lichtBuitSec * m.lichtX * (isNacht(S) ? m.nachtBolX : 1);
     return { res: k, v: vul(S, k, v, m, R) };
   }
 
