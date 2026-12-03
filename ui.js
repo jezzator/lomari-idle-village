@@ -845,6 +845,7 @@ function gaveDialoog() {
   dialoog('Gaven van het woud', `${gaveLijst()}<p class="nb">Eén gave tegelijk; dezelfde opnieuw inzetten verlengt de tijd. De tijd staat stil terwijl je weg bent. Je krijgt een Groeigave bij elke voltooide fase en elke prestatie, soms een Bloeigave als een bosgebeurtenis voorbij is, en twee Woudgaven bij elke Hergroei. Kopen kan ook: elke aankoop maakt de volgende ×1,5 duurder, tot de volgende Hergroei.</p>`, 'Sluiten');
 }
 $('#gaven').onclick = gaveDialoog;
+$('#snel').onclick = e => { const b = e.target.closest('[data-snel]'); if (!b) return; if (ladeOpen && tab === b.dataset.snel) return lade(false); tab = b.dataset.snel; render(); lade(true); };
 $('#db').addEventListener('click', e => { const kb = e.target.closest('[data-gkoop]');
   if (kb) { const id = kb.dataset.gkoop; if (E.koopGave(S, id)) { toast(`${D.GAVE[id].naam} gekocht`); bewaar(); $('#db .gaven').outerHTML = gaveLijst(); ververs(); } return; }
   const b = e.target.closest('[data-gave]'); if (!b) return;
