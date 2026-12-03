@@ -555,6 +555,7 @@ function render() {
   ververs();
   const nieuw = oud && $('#paneel').querySelector(anker); if (nieuw) $('#paneel').scrollTop += nieuw.getBoundingClientRect().top - y0;
 }
+let doelTel = 0;
 function ververs() {
   if (maakSig() !== sig) return render();
   balk();
@@ -589,6 +590,7 @@ function ververs() {
   $$('[data-bouwover]').forEach(el => { const x = S.bouw.find(x => x.b === el.dataset.bouwover); if (x) el.textContent = duur(x.over); });
   $$('[data-bouwbar]').forEach(el => { const x = S.bouw.find(x => x.b === el.dataset.bouwbar); if (x) el.style.width = (100 - x.over / x.duur * 100) + '%'; });
   $$('[data-gebover]').forEach(el => { const g = S.geb.find(g => g.k === +el.dataset.gebover); if (g) { const t = Math.max(0, Math.ceil(g.over)); el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; } });
+  if (++doelTel % 4 === 1) doelRij();
   const di = E.dagInfo(S), dg = $('#dag');
   dg.textContent = di.nacht ? `🌙 Dag ${di.nr} · nacht · tikken ×${String(BAL.nachtTik).replace('.', ',')} · dag over ${kort(di.rest)}`
     : `${di.deel === 'ochtend' ? '🌄' : di.deel === 'avond' ? '🌇' : '☀'} Dag ${di.nr}${di.deel === 'dag' ? '' : ' · ' + di.deel} · nacht over ${kort(di.rest)}`;
@@ -600,6 +602,39 @@ function ververs() {
   if ($('#nm-tot')) novaLive();
   const eb = $('#ebar'); if (eb) { eb.style.width = Math.min(100, S.energieTot / BAL.hergroeiEnergie * 100) + '%'; $('#etekst').textContent = `${fmt(S.energieTot)} van ${fmt(BAL.hergroeiEnergie)}`; }
 }
+
+// ---------- Twee doelen (GDD §5): altijd één doel voor nu en één voor later ----------
+function wachtTijd(c, R) {   // seconden tot je deze kosten hebt bij de huidige productie (null = nooit)
+  let t = 0; for (const [k, v] of Object.entries(c)) { const mis = v - S.r[k]; if (mis <= 0) continue; const net = R.prod[k] - R.use[k]; if (net <= 0) return null; t = Math.max(t, mis / net); } return t;
+}
+function doelNu(m, R) {
+  const BKp = E.BK.filter(b => (B[b].p || B[b].bed) && S.open.includes(B[b].d) && S.n[b] > 0);
+  const klaar = BKp.filter(b => E.faseKlaar(S, b, m)).map(b => [b, wachtTijd(E.faseKost(S, b, m), R)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1])[0];
+  if (klaar) return { tekst: `Upgrade naar fase ${S.fase[klaar[0]] + 1}: ${B[klaar[0]].naam}`, over: klaar[1], ga: B[klaar[0]].d };
+  const bijna = BKp.filter(b => S.fase[b] < BAL.faseMax).map(b => { const r = E.faseDrempel(S, b) - S.n[b], c = r > 0 ? E.kostVanN(S, b, r, m) : null; return [b, r, c && wachtTijd(c, R)]; })
+    .filter(x => x[1] > 0 && x[2] !== null).sort((a, b) => a[2] - b[2])[0];
+  if (bijna) return { tekst: `Bouw nog ${bijna[1]} × ${B[bijna[0]].naam}, dan fase ${S.fase[bijna[0]] + 1}`, over: bijna[2], ga: B[bijna[0]].d };
+  const nieuw = E.BK.filter(b => S.open.includes(B[b].d) && !S.n[b] && !(B[b].max && S.n[b] >= B[b].max)).map(b => [b, wachtTijd(E.kostVan(S, b, m), R)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1])[0];
+  if (nieuw) return { tekst: `Bouw je eerste ${B[nieuw[0]].naam}`, over: nieuw[1], ga: B[nieuw[0]].d };
+  return null;
+}
+function doelLater(m, R) {
+  const dicht = Object.keys(D.DISTRICTS).filter(d => !S.open.includes(d)).map(d => [d, wachtTijd(D.DISTRICTS[d].open, R)]).sort((a, b) => (a[1] ?? 1e15) - (b[1] ?? 1e15))[0];
+  if (dicht) return { tekst: `Open ${dicht[0]}`, over: dicht[1], ga: dicht[0] };
+  const gebied = Object.keys(D.GEBIEDEN).find(g => !S.open.includes(g));
+  if (gebied) { const s = D.STAR.find(x => x.id === D.GEBIEDEN[gebied].star);
+    if (S.nova - S.novaUit >= s.k) return { tekst: `Open ${gebied} in de Sterrenstam`, tab: 'stam' };
+    if (E.hergroeiKlaar(S)) return { tekst: `Hergroei: ${gebied} kost ${s.k} Nova (vrij: ${S.nova - S.novaUit})`, tab: 'stam' }; }
+  if (!E.hergroeiKlaar(S)) { const net = R.prod.energie - R.use.energie; return { tekst: `Flohara-energie voor de Hergroei${gebied ? `, dan ${gebied}` : ''}`, over: net > 0 ? (BAL.hergroeiEnergie - S.energieTot) / net : null, tab: 'stam' }; }
+  const t = novaTijd(); return { tekst: 'Volgende Nova', over: t.sec, tab: 'stam' };
+}
+function doelRij() {
+  const el = $('#doelrij'); if (!el) return;
+  const m = E.mods(S), R = E.rates(S, m), rij = [['Nu', doelNu(m, R)], ['Later', doelLater(m, R)]].filter(x => x[1]);
+  const h = rij.map(([w, x]) => `<button class="doel" ${x.ga ? `data-ga="${x.ga}"` : `data-tab-ga="${x.tab}"`}><small>${w}</small><span>${x.tekst}</span>${x.over > 1 ? `<em>${kort(x.over)}</em>` : x.over !== undefined && x.over !== null ? '<em>klaar</em>' : ''}</button>`).join('');
+  if (el.innerHTML !== h) el.innerHTML = h;
+}
+$('#doelrij').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ga) naarDistrict(b.dataset.ga); else { tab = b.dataset.tabGa; render(); lade(true); } };
 
 // ---------- dialoog en meldingen ----------
 let terug = null;
@@ -660,7 +695,7 @@ function maten() {
   document.documentElement.style.setProperty('--kop', $('.top').offsetHeight + 'px');
   document.documentElement.style.setProperty('--bar', $('#tabs').offsetHeight + 'px');
   const w = $('#plaatwrap');
-  if (innerWidth < 900) w.style.height = Math.max(220, innerHeight - $('.top').offsetHeight - $('#tabs').offsetHeight - $('.dorpinfo').offsetHeight - 22) + 'px';
+  if (innerWidth < 900) w.style.height = Math.max(220, innerHeight - $('.top').offsetHeight - $('#tabs').offsetHeight - $('.dorpinfo').offsetHeight - ($('#doelrij')?.offsetHeight || 0) - 26) + 'px';
   else w.style.height = '';
 }
 addEventListener('resize', maten); new ResizeObserver(maten).observe(document.querySelector('.top'));
