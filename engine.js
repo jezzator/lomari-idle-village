@@ -202,10 +202,16 @@ window.ENGINE = (() => {
   // Dag en nacht: S.klok loopt alleen als je speelt (en offline door, zonder nacht-effect)
   const isNacht = S => bep(S, 'nacht') || ((S.klok || 0) % BAL.dagSec) >= BAL.dagSec * (1 - BAL.nachtDeel);
   const nachtF = (S, m) => !m.geenNacht && isNacht(S) ? Math.min(1, BAL.nachtProd + m.nacht) : 1;
+  // Per gebouw: nachtgebouwen (Zangplek, Ontmoetingsboom, Nevelvangers) werken 's nachts juist beter
+  const nachtB = (S, b, m) => m.geenNacht ? 1 : !B[b].nacht ? nachtF(S, m) : isNacht(S) ? BAL.nachtGebNacht + m.nacht : BAL.nachtGebDag;
   const stilF = (S, b, m) => (S.geb || []).some(g => g.b === b) ? (m.schild ? .5 : 0) : 1;
   function dagInfo(S) {
     const t = (S.klok || 0) % BAL.dagSec, grens = BAL.dagSec * (1 - BAL.nachtDeel), nacht = t >= grens;
-    return { nacht, rest: nacht ? BAL.dagSec - t : grens - t };
+    const deel = nacht ? 'nacht' : t < BAL.schemerSec ? 'ochtend' : t >= grens - BAL.schemerSec ? 'avond' : 'dag';
+    // donker: 0 overdag tot 1 in de nacht, geleidelijk door ochtend en avond; gloed: warm licht in de avond
+    const donker = nacht ? 1 : deel === 'ochtend' ? 1 - t / BAL.schemerSec : deel === 'avond' ? (t - grens + BAL.schemerSec) / BAL.schemerSec * .6 : 0;
+    const gloed = deel === 'avond' ? Math.sin(Math.PI * (t - grens + BAL.schemerSec) / BAL.schemerSec) : deel === 'ochtend' ? .5 * Math.sin(Math.PI * t / BAL.schemerSec) : 0;
+    return { nacht, deel, donker, gloed, nr: Math.floor((S.klok || 0) / BAL.dagSec) + 1, rest: nacht ? BAL.dagSec - t : grens - t };
   }
   const tevFactor = (S, d, m) => Math.min(C.tevMax, Math.max(C.tevMin, tevredenheid(S, d, m))) / 100;
   function verbindFactor(S, d, m, lijst) {
@@ -253,14 +259,14 @@ window.ENGINE = (() => {
 
   // Productie en verbruik per seconde. Ketens kunnen stilvallen zonder input.
   function rates(S, m = mods(S), dt = 1) {
-    const g = globaal(S, m) * nachtF(S, m), bed = bedden(S, m), job = banen(S), lijst = verbindingen(S);
+    const g = globaal(S, m), bed = bedden(S, m), job = banen(S), lijst = verbindingen(S);
     const staff = (job ? Math.min(1, bed / job) : 1) * helpF(bed, job, m), hulp = helpers(bed, job, m);
     const prod = {}, use = {}; RK.forEach(k => { prod[k] = 0; use[k] = 0; });
     const dF = {}; for (const d of [...Object.keys(D.DISTRICTS), ...Object.keys(D.GEBIEDEN)]) dF[d] = (m.dist[d] || 1) * tevFactor(S, d, m) * verbindFactor(S, d, m, lijst);
     const keten = [];
     for (const b of BK) {
       const x = B[b]; if (!x.p || !S.n[b]) continue;
-      const f = S.n[b] * 2 ** (S.fase[b] - 1) * staff * g * BAL.productieSchaal * dF[x.d] * stilF(S, b, m) * runeGroeiX(S, b);
+      const f = S.n[b] * 2 ** (S.fase[b] - 1) * staff * g * BAL.productieSchaal * dF[x.d] * nachtB(S, b, m) * stilF(S, b, m) * runeGroeiX(S, b);
       if (x.kp) keten.push([b, f, x.kp, x.kc]);
       if (x.c) { keten.push([b, f, x.p, x.c]); continue; }
       const fi = x.instr ? D.instrF(S.r.instrument) : 1;
@@ -595,7 +601,7 @@ window.ENGINE = (() => {
     }
     if (!offline && m.licht > 0) {
       if (S.bol) { S.bol.over -= dt; if (S.bol.over <= 0) S.bol = null; }
-      else { S.lichtT += dt; if (S.lichtT >= m.licht / m.lichtVaak) { S.lichtT = 0; S.bol = { x: 8 + Math.random() * 84, y: 10 + Math.random() * 78, over: C.lichtDuur * m.lichtDuur }; } }
+      else { S.lichtT += dt; if (S.lichtT >= m.licht / m.lichtVaak / (isNacht(S) ? BAL.nachtLicht : 1)) { S.lichtT = 0; S.bol = { x: 8 + Math.random() * 84, y: 10 + Math.random() * 78, over: C.lichtDuur * m.lichtDuur }; } }
     }
     return ev;
   }
@@ -797,7 +803,7 @@ window.ENGINE = (() => {
   function perStuk(S, b, m = mods(S)) {
     const x = B[b]; if (!x.p) return {};
     const lijst = verbindingen(S), bed = bedden(S, m), job = banen(S), staff = (job ? Math.min(1, bed / job) : 1) * helpF(bed, job, m);
-    const f = 2 ** (S.fase[b] - 1) * staff * globaal(S, m) * nachtF(S, m) * stilF(S, b, m) * runeGroeiX(S, b) * BAL.productieSchaal * (m.dist[x.d] || 1) * tevFactor(S, x.d, m) * verbindFactor(S, x.d, m, lijst);
+    const f = 2 ** (S.fase[b] - 1) * staff * globaal(S, m) * nachtB(S, b, m) * stilF(S, b, m) * runeGroeiX(S, b) * BAL.productieSchaal * (m.dist[x.d] || 1) * tevFactor(S, x.d, m) * verbindFactor(S, x.d, m, lijst);
     const fi = x.instr && !x.c ? D.instrF(S.r.instrument) : 1, st = x.c?.steen ? m.steenKeten : 1;
     return Object.fromEntries([...Object.entries(x.p), ...Object.entries(x.kp || {})].map(([k, v]) => [k, v * f * (x.kp?.[k] ? 1 : fi * st) * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1)]));
   }

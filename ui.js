@@ -178,6 +178,7 @@ function paneelDorp() {
     else if (y.hangpad) wat = `<b>Nu −${Math.round(Math.min(D.RIKI.hangpadMax, D.RIKI.hangpad * n) * 100)}% reistijd</b> · +1: −${Math.round(D.RIKI.hangpad * 100)}% (max −${Math.round(D.RIKI.hangpadMax * 100)}%)`;
     else if (y.brug) wat = `<b>+${Math.round(m.brug * 100)}% alle productie</b> per brug · verbindt twee districten`;
     else if (y.bron) wat = n ? `<b>Nu +${5 * f}% alle productie</b> · fase ${f} van 5${f < 5 ? ' · groeit vanzelf een fase bij elke Hergroei' : ''}` : '<b>+5% alle productie per fase</b> · blijft na Hergroei';
+    if (y.nacht) wat += ` · 🌙 nachtgebouw: 's nachts ×${String(BAL.nachtGebNacht).replace('.', ',')}, overdag ×${String(BAL.nachtGebDag).replace('.', ',')}`;
     if (y.w) wat += ` · ${y.w} ${y.w > 1 ? 'werkers' : 'werker'}`;
     let fz = y.bron && n && f >= 5 ? bronwerkHTML() : '';
     const fb = y.p || y.bed;
@@ -556,8 +557,9 @@ function ververs() {
   $$('[data-bouwbar]').forEach(el => { const x = S.bouw.find(x => x.b === el.dataset.bouwbar); if (x) el.style.width = (100 - x.over / x.duur * 100) + '%'; });
   $$('[data-gebover]').forEach(el => { const g = S.geb.find(g => g.k === +el.dataset.gebover); if (g) { const t = Math.max(0, Math.ceil(g.over)); el.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; } });
   const di = E.dagInfo(S), dg = $('#dag');
-  dg.textContent = di.nacht ? `🌙 Nacht · tikken ×${String(BAL.nachtTik).replace('.', ',')} · dag over ${kort(di.rest)}` : `☀ Dag · nacht over ${kort(di.rest)}`;
-  $('#plaatwrap').classList.toggle('nacht', di.nacht);
+  dg.textContent = di.nacht ? `🌙 Dag ${di.nr} · nacht · tikken ×${String(BAL.nachtTik).replace('.', ',')} · dag over ${kort(di.rest)}`
+    : `${di.deel === 'ochtend' ? '🌄' : di.deel === 'avond' ? '🌇' : '☀'} Dag ${di.nr}${di.deel === 'dag' ? '' : ' · ' + di.deel} · nacht over ${kort(di.rest)}`;
+  const pw = $('#plaatwrap'); pw.classList.toggle('nacht', di.nacht); pw.style.setProperty('--donker', (di.donker * .42).toFixed(3)); pw.style.setProperty('--gloed', (di.gloed * .3).toFixed(3));
   window.MUZIEK?.nacht(di.nacht);
   const bol = $('#bol'); if (S.bol) { bol.hidden = false; bol.style.left = S.bol.x + '%'; bol.style.top = S.bol.y + '%'; } else bol.hidden = true;
   const w = $('#wacht'); if (w) w.textContent = E.novaWacht(S);
@@ -781,7 +783,7 @@ function lomEv(ev) {
 }
 function wereldEv(ev) {
   for (const e of ev) {
-    if (e.t === 'nacht') toast('De nacht valt over het dorp: tikken levert meer op');
+    if (e.t === 'nacht') toast('De nacht valt over het dorp: tikken levert meer op en de nachtgebouwen werken beter');
     else if (e.t === 'dag') toast('Het wordt dag in het dorp');
     else if (e.t === 'geb') toast(`${D.GEB[e.g.id].naam} in ${e.g.d}: ${e.g.tev ? 'de bewoners slapen slecht' : B[e.g.b].naam + ' ligt stil'}${e.g.buit ? ` · Voorhoede: +${fmt(e.g.buit)} hout` : ''}`);
     else if (e.t === 'gebKlaar') toast(e.g.tev ? `${e.g.d} is weer tot rust gekomen` : `${B[e.g.b].naam} werkt weer`);
