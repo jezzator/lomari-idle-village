@@ -278,13 +278,14 @@ window.ENGINE = (() => {
       for (const [k, v] of Object.entries(x.p)) prod[k] += v * f * fi * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1);
     }
     use.voedsel += BAL.onderhoud * Math.min(bed, job + BAL.startBedden + hulp) * m.onderhoud;
+    const ondF = D.onderdeelF(S.r.onderdeel || 0);
     for (const [b, f, xp, xc] of keten) {
-      const x = B[b]; let ratio = 1;
+      const x = B[b]; let ratio = 1; const kin = m.ketenIn * (x.d === 'Frikto' ? ondF : 1);
       for (const [k, v] of Object.entries(xc)) {
-        const need = v * f * m.ketenIn * dt, have = S.r[k] + (prod[k] - use[k]) * dt;
+        const need = v * f * kin * dt, have = S.r[k] + (prod[k] - use[k]) * dt;
         ratio = Math.min(ratio, need > 0 ? Math.max(0, have / need) : 1);
       }
-      for (const [k, v] of Object.entries(xc)) use[k] += v * f * m.ketenIn * ratio;
+      for (const [k, v] of Object.entries(xc)) use[k] += v * f * kin * ratio;
       const plant = m.ketenPlant !== 1 && Object.keys(xc).some(k => ['hout', 'bladeren', 'lianen', 'voedsel'].includes(k)) ? m.ketenPlant : 1;
       const steen = xc.steen ? m.steenKeten : 1;
       for (const [k, v] of Object.entries(xp)) prod[k] += v * f * ratio * plant * steen * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1);
@@ -336,7 +337,7 @@ window.ENGINE = (() => {
   const faseKlaar = (S, b, m = mods(S)) => !!(B[b].p || B[b].bed) && S.fase[b] < BAL.faseMax && S.n[b] >= faseDrempel(S, b, m) && !bouwBezig(S, B[b].d);
   // Bouwtijd: een upgrade naar een hogere fase is pas klaar na de bouwtijd. Tot dan produceert het gebouw op de oude fase.
   const bouwBezig = (S, d) => (S.bouw || []).find(x => B[x.b].d === d) || null;
-  const bouwTijd = (S, b, m = mods(S)) => Math.round(BAL.bouwSec[S.fase[b] - 1] * m.bouwX * (m.bouwD[B[b].d] || 1) * runeVlotX(S, b));
+  const bouwTijd = (S, b, m = mods(S)) => Math.round(BAL.bouwSec[S.fase[b] - 1] * m.bouwX * (m.bouwD[B[b].d] || 1) * runeVlotX(S, b) * D.plankF(S.r.plank || 0));
   // Runen
   // Kale wanden: runen werken niet; gehaald: runen 25% sterker
   const runeSt = S => S.beproefKlaar?.wanden ? D.BEPROEF_RUNE : 1;
@@ -682,9 +683,10 @@ window.ENGINE = (() => {
     let r = Math.random() * opties.reduce((a, o) => a + o[3], 0);
     const o = opties.find(o => (r -= o[3]) < 0); if (!o) return null;
     const [id, x, doelen] = o, doel = doelen[Math.floor(Math.random() * doelen.length)];
-    const duur = Math.round(BAL.gebDuur * m.herstel / (x.tev ? m.tevHerstel : 1));
+    const rem = (S.r.remedie || 0) >= D.PRODUCT.remedie.per; if (rem) S.r.remedie -= D.PRODUCT.remedie.per;   // remedies: half zo lang
+    const duur = Math.round(BAL.gebDuur * m.herstel / (x.tev ? m.tevHerstel : 1) * (rem ? D.PRODUCT.remedie.x : 1));
     S.gebeurtenissen = (S.gebeurtenissen || 0) + 1;
-    const g = { k: S.gebeurtenissen, id, over: duur, duur, ...(x.tev ? { tev: true, d: doel } : { b: doel, d: B[doel].d }) };
+    const g = { k: S.gebeurtenissen, id, over: duur, duur, ...(rem ? { remedie: true } : {}), ...(x.tev ? { tev: true, d: doel } : { b: doel, d: B[doel].d }) };
     if (id === 'storm' && m.voorhoede) { const R = rates(S, m); g.buit = vul(S, 'hout', R.prod.hout * 3600, m, R); }
     S.geb.push(g); return g;
   }

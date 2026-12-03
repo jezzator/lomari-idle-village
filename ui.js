@@ -85,7 +85,7 @@ function balk() {
       <b></b><small></small><em></em><span class="vul"><i></i></span><span class="tijd"></span></button>`).join('');
   for (const k of E.RK) {
     const el = $(`[data-res="${k}"]`), c = E.cap(S, k, R), net = R.prod[k] - R.use[k];
-    el.hidden = !!RES[k].zeldzaam && !S.open.includes(RES[k].zeldzaam) && S.r[k] <= 0;
+    el.hidden = (!!RES[k].zeldzaam && !S.open.includes(RES[k].zeldzaam) && S.r[k] <= 0) || (!!RES[k].product && S.r[k] <= 0 && !E.BK.some(b => B[b].p?.[k] && S.n[b]));
     el.classList.toggle('vol', S.r[k] >= c * .999); el.classList.toggle('bijna', S.r[k] >= c * .9);
     el.querySelector('.vul i').style.width = Math.min(100, S.r[k] / c * 100) + '%';
     el.querySelector('.tijd').textContent = volTekst(S.r[k], c, net);
@@ -152,7 +152,7 @@ function gids() {
     <p class="nb">Tip: tik bovenin op een grondstof om te zien waar hij vandaan komt.</p></div>`;
 }
 const GEBICO = { storm: '🌪', plaag: '🍂', instorting: '⛰', onweer: '⚡' };
-function gebTekst(g) { return g.tev ? `${D.GEB[g.id].naam}: tevredenheid −${Math.round(BAL.gebTev * (E.mods(S).schild ? .5 : 1))}` : `${D.GEB[g.id].naam}: ${B[g.b].naam} ${E.mods(S).schild ? 'werkt op halve kracht' : 'ligt stil'}`; }
+function gebTekst(g) { return (g.remedie ? '🌿 ' : '') + (g.tev ? `${D.GEB[g.id].naam}: tevredenheid −${Math.round(BAL.gebTev * (E.mods(S).schild ? .5 : 1))}` : `${D.GEB[g.id].naam}: ${B[g.b].naam} ${E.mods(S).schild ? 'werkt op halve kracht' : 'ligt stil'}`) + (g.remedie ? ' (remedies: half zo lang)' : ''); }
 function paneelDorp() {
   const d = sel, x = D.DISTRICTS[d] || D.GEBIEDEN[d], open = S.open.includes(d), m = E.mods(S);
   let h = gids() + `<div class="dkop" style="--dk:${DKLEUR[d]}">${window.ART ? ART.embleem(d, DKLEUR[d]) : ''}<div><h2>${d}</h2><p>${x.functie}</p></div></div>`;
@@ -178,7 +178,13 @@ function paneelDorp() {
     let wat = '';
     if (y.p) {
       wat = n ? `<b>${rs(ps, n)}/s</b> · +1: +${rs(ps)}/s` : `+1: +${rs(ps)}/s`;
-      if (y.c) wat += ` · −${Object.entries(y.c).map(([k, v]) => `${fmtR(v * BAL.productieSchaal * 2 ** (f - 1) * m.ketenIn)} ${RES[k].naam.toLowerCase()}`).join(' + ')}/stuk`;
+      if (y.c) { const kin = m.ketenIn * (y.d === 'Frikto' ? D.onderdeelF(S.r.onderdeel || 0) : 1), pm = (o, x) => Object.entries(o).map(([k, v]) => `${fmtR(v * x * 60)} ${RES[k].naam.toLowerCase()}`).join(' + ');
+        const k0 = Object.keys(y.p)[0], sc = (ps[k0] || 0) / y.p[k0] / (m.res[k0] || 1) / (m.resD[y.d + ':' + k0] || 1);
+        wat += ` · keten per stuk, per minuut: ${pm(y.c, sc * kin)} → ${pm(ps, 1)}`;
+        const pk = Object.keys(y.p).find(k => D.PRODUCT[k]);
+        if (pk === 'remedie') wat += ` · voorraad ${fmt(S.r.remedie)}: ${S.r.remedie >= D.PRODUCT.remedie.per ? 'de volgende bosgebeurtenis duurt half zo lang' : `vanaf ${D.PRODUCT.remedie.per} duurt een bosgebeurtenis half zo lang`}`;
+        if (pk === 'plank') wat += ` · nu −${Math.round((1 - D.plankF(S.r.plank)) * 100)}% bouwtijd (max −${D.PRODUCT.plank.x * 100}% bij ${D.PRODUCT.plank.vol} planken)`;
+        if (pk === 'onderdeel') wat += ` · nu −${Math.round((1 - D.onderdeelF(S.r.onderdeel)) * 100)}% verbruik in Frikto (max −${D.PRODUCT.onderdeel.x * 100}% bij ${D.PRODUCT.onderdeel.vol})`; }
     }
     else if (y.o) {
       const nu = Object.keys(y.o).map(k => [k, E.cap(S, k)]); S.n[b]++; const na = Object.keys(y.o).map(k => E.cap(S, k)); S.n[b]--;
@@ -660,11 +666,14 @@ function volTekst(nu, c, net) {
   return '';
 }
 // ---------- grondstof-uitleg ----------
-const HERKOMST = { nevelparel: 'Valunari', kroonhars: 'Kroveli', wortelgloed: 'Lomaruun', hout: 'Takelom', bladeren: 'Lomavii', lianen: 'Lomavii', voedsel: 'Moloro', steen: 'Dorukha', kristal: 'Dorukha', gereedschap: 'Frikto', energie: 'Voelari', instrument: 'Voelari' };
+const HERKOMST = { nevelparel: 'Valunari', kroonhars: 'Kroveli', wortelgloed: 'Lomaruun', hout: 'Takelom', bladeren: 'Lomavii', lianen: 'Lomavii', voedsel: 'Moloro', steen: 'Dorukha', kristal: 'Dorukha', gereedschap: 'Frikto', energie: 'Voelari', instrument: 'Voelari', remedie: 'Moloro', plank: 'Takelom', onderdeel: 'Frikto' };
 const WAARVOOR = { nevelparel: 'sleutelknopen in de upgradebomen (5 per knoop), upgrades naar fase 6 tot 8, Nevelzicht (een upgrade direct afmaken), het Nevelbad (een Band erbij) en het Bronwerk', kroonhars: 'upgrades naar fase 5, 7 en 8, de Harszegel (een rune 1,5× sterker en blijvend) en het Bronwerk',
   wortelgloed: 'De oude bron, de upgrade naar fase 8, Band boven de 30 (2 per Band)', hout: 'bijna elk gebouw', bladeren: 'woningen, Voelari en upgrades', lianen: 'bruggen, Hangtuinen en het openen van districten',
   voedsel: 'je bewoners: elke bewoner eet een beetje. Is het op, dan halveert alle andere productie', steen: 'grotere gebouwen en groeifase 3 en hoger',
-  gereedschap: 'groeifase 3 en hoger', kristal: 'magische upgrades en Voelari', instrument: 'niets: je betaalt er niet mee. Hoe meer je er hebt, hoe meer Flohara-energie de Zangplek en de Ontmoetingsboom maken. Elomi verhoogt de opbrengst', energie: 'magische upgrades en de Hergroei' };
+  gereedschap: 'groeifase 3 en hoger', kristal: 'magische upgrades en Voelari', instrument: 'niets: je betaalt er niet mee. Hoe meer je er hebt, hoe meer Flohara-energie de Zangplek en de Ontmoetingsboom maken. Elomi verhoogt de opbrengst', energie: 'magische upgrades en de Hergroei',
+  remedie: `niets: je betaalt er niet mee. Komt er een bosgebeurtenis, dan gebruikt die ${D.PRODUCT.remedie.per} remedies en duurt hij half zo lang`,
+  plank: `niets: je betaalt er niet mee. Hoe meer planken, hoe sneller je bouwt: tot −${D.PRODUCT.plank.x * 100}% bouwtijd bij ${D.PRODUCT.plank.vol} planken`,
+  onderdeel: `niets: je betaalt er niet mee. Hoe meer onderdelen, hoe minder de ketens in Frikto verbruiken: tot −${D.PRODUCT.onderdeel.x * 100}% bij ${D.PRODUCT.onderdeel.vol} onderdelen` };
 function uitleg(k) {
   const m = E.mods(S), R = E.rates(S, m);
   const makers = E.BK.filter(b => B[b].p?.[k]), opslag = E.BK.filter(b => B[b].o?.[k]), verbruik = E.BK.filter(b => B[b].c?.[k] && S.n[b]);

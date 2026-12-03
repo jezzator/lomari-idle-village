@@ -11,6 +11,9 @@ window.DATA = (() => {
     gereedschap: { naam: 'Gereedschap',     kleur: '#c99a4a', waarde: 8,   cap: 300 },
     kristal:     { naam: 'Kristallen',      kleur: '#8fd3e8', waarde: 25,  cap: 80 },
     instrument:  { naam: 'Instrumenten',    kleur: '#d9a66b', waarde: 5,   cap: 200 },
+    remedie:     { naam: 'Remedies',        kleur: '#9bc26a', waarde: 12,  cap: 100, product: true },
+    plank:       { naam: 'Planken',         kleur: '#d8b27a', waarde: 5,   cap: 400, product: true },
+    onderdeel:   { naam: 'Onderdelen',      kleur: '#a9adb8', waarde: 100, cap: 60,  product: true },
     energie:     { naam: 'Flohara-energie', kleur: '#c48ae8', waarde: 40,  cap: 150, nova: 1000 },   // nova = waarde voor Nova (anders gelijk aan waarde)
     nevelparel:  { naam: 'Nevelparels',     kleur: '#cfe6ef', waarde: 200,  cap: 100, zeldzaam: 'Valunari' },
     kroonhars:   { naam: 'Kroonhars',       kleur: '#f0b04a', waarde: 300,  cap: 100, zeldzaam: 'Kroveli' },
@@ -95,6 +98,11 @@ window.DATA = (() => {
   // de Zangplek en de Ontmoetingsboom meer Flohara-energie maken (muziek bij de Oude Boom).
   const INSTR = { x: .15 };
   const instrF = n => 1 + INSTR.x * Math.log10(1 + Math.max(0, n));
+  // Producten uit de GDD-ketens (v90). Je betaalt er niet mee; een voorraad helpt:
+  // remedies: een bosgebeurtenis gebruikt er 'per' en duurt dan half zo lang · planken: tot −25% bouwtijd bij een volle stapel · onderdelen: ketens in Frikto tot −20% verbruik
+  const PRODUCT = { remedie: { per: 10, x: .5 }, plank: { vol: 300, x: .25 }, onderdeel: { vol: 100, x: .2 } };
+  const plankF = n => 1 - PRODUCT.plank.x * Math.min(1, Math.max(0, n) / PRODUCT.plank.vol);
+  const onderdeelF = n => 1 - PRODUCT.onderdeel.x * Math.min(1, Math.max(0, n) / PRODUCT.onderdeel.vol);
   // Bronwerk (deel C): staat De oude bron op fase 5, dan neemt hij zeldzame grondstoffen op. Wat je inlegt blijft bewaard,
   // ook na Hergroei, dus een trede mag over meerdere rondes lopen. Elke trede +8% op alle productie; elke 5e trede ook +5% Nova.
   // Beproevingen (deel C): vanaf de derde Hergroei kun je een ronde met een beperking beginnen. Haal je in die ronde de
@@ -239,6 +247,7 @@ window.DATA = (() => {
     hakplek:   { naam: 'Houthakkersplek',   d: 'Takelom', p: { hout: .6 }, k: { hout: 10 }, w: 1 },
     zaag:      { naam: 'Zaagplatform',      d: 'Takelom', p: { hout: 5 }, k: { hout: 180, lianen: 20 }, w: 1 },
     kroon:     { naam: 'Boomkroonbouw',     d: 'Takelom', p: { hout: 40 }, k: { hout: 4000, steen: 300 }, w: 2 },
+    schaaf:    { naam: 'Schaafbank',        d: 'Takelom', p: { plank: .5 }, c: { hout: 2 }, k: { hout: 1200, lianen: 100 }, w: 1 },
     stamrek:   { naam: 'Stammenrek',        d: 'Takelom', o: { hout: 600 }, k: { hout: 60 } },
     pluk:      { naam: 'Bladplukkers',      d: 'Lomavii', p: { bladeren: .7 }, k: { hout: 15 }, w: 1 },
     liaan:     { naam: 'Lianenkwekerij',    d: 'Lomavii', p: { lianen: .35 }, k: { hout: 40, bladeren: 15 }, w: 1 },
@@ -247,6 +256,7 @@ window.DATA = (() => {
     nest:      { naam: 'Slaapnest',         d: 'Moloro', bed: 2, k: { hout: 25, bladeren: 25 } },
     familie:   { naam: 'Familiekamer',      d: 'Moloro', bed: 10, k: { hout: 700, bladeren: 500, steen: 60 } },
     bessen:    { naam: 'Bessentuin',        d: 'Moloro', p: { voedsel: .5 }, k: { hout: 20, bladeren: 10 }, w: 1 },
+    kruidhut:  { naam: 'Kruidenhut',        d: 'Moloro', p: { remedie: .1 }, c: { voedsel: .5, bladeren: .5 }, k: { hout: 600, bladeren: 400 }, w: 1 },
     voorraad:  { naam: 'Voorraadhol',       d: 'Moloro', o: { voedsel: 400 }, k: { hout: 60, bladeren: 30 } },
     groeve:    { naam: 'Steengroeve',       d: 'Dorukha', p: { steen: .4 }, k: { hout: 90 }, w: 1 },
     tunnel:    { naam: 'Tunnelgang',        d: 'Dorukha', p: { steen: 3.5 }, k: { hout: 1500, steen: 120 }, w: 2 },
@@ -256,6 +266,7 @@ window.DATA = (() => {
     werkbank:  { naam: 'Werkbank',          d: 'Frikto', p: { gereedschap: .4 }, c: { hout: 1.2, steen: .3 }, k: { hout: 400, steen: 80 }, w: 1 },
     smidse:    { naam: 'Grote werkplaats',  d: 'Frikto', p: { gereedschap: 3.5 }, c: { hout: 8, steen: 2.5 }, k: { hout: 6000, steen: 1200, gereedschap: 100 }, w: 3 },
     slijperij: { naam: 'Slijperij',         d: 'Frikto', p: { kristal: .15 }, c: { steen: 3, gereedschap: .3 }, k: { hout: 3000, steen: 2000, gereedschap: 200 }, w: 2 },
+    smeed:     { naam: 'Smeedhoek',         d: 'Frikto', p: { onderdeel: .05 }, c: { gereedschap: .5, steen: .3 }, k: { hout: 8000, steen: 1500, gereedschap: 150 }, w: 2 },
     gerkist:   { naam: 'Gereedschapsopslag', d: 'Frikto', o: { gereedschap: 200 }, k: { hout: 200, steen: 50 } },
     zangplek:  { naam: 'Zangplek',          d: 'Voelari', nacht: true, p: { energie: .02 }, kp: { instrument: .1 }, kc: { hout: .6, lianen: .3 }, instr: true, k: { bladeren: 600, lianen: 250 }, w: 1 },
     ontmoet:   { naam: 'Ontmoetingsboom',   d: 'Voelari', nacht: true, p: { energie: .15 }, instr: true, k: { hout: 5000, kristal: 60, lianen: 800 }, w: 3 },
@@ -445,5 +456,5 @@ window.DATA = (() => {
     { id: 'gm4', tak: 'Gemeenschap', extra: true, naam: 'Samen bouwen',    tekst: 'Upgrades naar een hogere fase 20% goedkoper', k: 100, eis: 'gm2', fx: [{ t: 'faseKost', x: .8 }] },
   ];
 
-  return { RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
+  return { PRODUCT, plankF, onderdeelF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
 })();
