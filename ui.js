@@ -277,7 +277,7 @@ function paneelUpgrades() {
     h += `<div class="up"><span class="upi"><b>❧</b></span><div><h3>${x.naam} ${t + 1}</h3><p class="wat">${x.tekst}</p><p class="nu">Nu: ${t} ${t === 1 ? 'trede' : 'treden'}</p><p class="kost">${kost({ energie: E.kennisKost(S, k) })}</p></div><button class="knop" data-kennis="${k}"${E.kan(S, { energie: E.kennisKost(S, k) }) ? '' : ' disabled'}>Koop</button></div>`; }
   h += `</div><h2 class="cat"><span>⚒</span>Ambachten</h2><div class="upgrid">`;
   for (const k of E.RK) {
-    if (RES[k].zeldzaam && !S.open.includes(RES[k].zeldzaam)) continue;
+    if (!D.AMBACHT[k] || (RES[k].zeldzaam && !S.open.includes(RES[k].zeldzaam))) continue;
     const a = D.AMBACHT[k], t = E.ambTrede(S, k), max = E.ambMax(k), x = (D.AMB.stap ** t).toFixed(2).replace('.', ',');
     if (t >= max) { h += `<div class="up heb"><span class="upi">${ico(k)}</span><div><h3>✓ ${a.naam}</h3><p class="wat">Alle ${max} treden (${RES[k].naam} ×${x})</p></div></div>`; continue; }
     h += E.ambOpen(S, k)
