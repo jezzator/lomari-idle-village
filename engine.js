@@ -278,7 +278,7 @@ window.ENGINE = (() => {
       for (const [k, v] of Object.entries(x.p)) prod[k] += v * f * fi * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1);
     }
     use.voedsel += BAL.onderhoud * Math.min(bed, job + BAL.startBedden + hulp) * m.onderhoud;
-    const ondF = D.onderdeelF(S.r.onderdeel || 0);
+    const ondF = D.onderdeelF(S.r.onderdeel || 0), mechF = D.mechanismeF(S.r.mechanisme || 0);
     for (const [b, f, xp, xc] of keten) {
       const x = B[b]; let ratio = 1; const kin = m.ketenIn * (x.d === 'Frikto' ? ondF : 1);
       for (const [k, v] of Object.entries(xc)) {
@@ -288,7 +288,7 @@ window.ENGINE = (() => {
       for (const [k, v] of Object.entries(xc)) use[k] += v * f * kin * ratio;
       const plant = m.ketenPlant !== 1 && Object.keys(xc).some(k => ['hout', 'bladeren', 'lianen', 'voedsel'].includes(k)) ? m.ketenPlant : 1;
       const steen = xc.steen ? m.steenKeten : 1;
-      for (const [k, v] of Object.entries(xp)) prod[k] += v * f * ratio * plant * steen * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1);
+      for (const [k, v] of Object.entries(xp)) prod[k] += v * f * ratio * plant * steen * mechF * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1);
     }
     const honger = S.r.voedsel <= 0 && prod.voedsel < use.voedsel;
     if (honger) RK.forEach(k => { if (k !== 'voedsel') prod[k] *= m.hongerF; });
@@ -330,7 +330,8 @@ window.ENGINE = (() => {
     const i = S.fase[b] - 1, base = B[b].k, waarde = Object.entries(base).reduce((a, [k, v]) => a + RES[k].waarde * v, 0);
     const c = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v * BAL.faseKostMult[i]]));
     for (const [k, f] of Object.entries(BAL.faseExtra[i])) c[k] = (c[k] || 0) + waarde * BAL.faseKostMult[i] * f / RES[k].waarde;
-    for (const k in c) c[k] *= m.faseKost * (i >= 1 ? m.faseHoog : 1) * (m.kostRes[k] || 1);
+    const gp = D.gepolijstF(S.r.gepolijst || 0);   // gepolijste steen (Yomi): tot −20%
+    for (const k in c) c[k] *= gp * m.faseKost * (i >= 1 ? m.faseHoog : 1) * (m.kostRes[k] || 1);
     Object.assign(c, BAL.faseZeldzaam[i] || {});   // vanaf fase 5 vaste zeldzame grondstoffen
     return c;
   }
@@ -815,8 +816,8 @@ window.ENGINE = (() => {
     const x = B[b]; if (!x.p) return {};
     const lijst = verbindingen(S), bed = bedden(S, m), job = banen(S), staff = (job ? Math.min(1, bed / job) : 1) * helpF(bed, job, m);
     const f = 2 ** (S.fase[b] - 1) * staff * globaal(S, m) * nachtB(S, b, m) * stilF(S, b, m) * runeGroeiX(S, b, m) * BAL.productieSchaal * (m.dist[x.d] || 1) * tevFactor(S, x.d, m) * verbindFactor(S, x.d, m, lijst);
-    const fi = x.instr && !x.c ? D.instrF(S.r.instrument) : 1, st = x.c?.steen ? m.steenKeten : 1;
-    return Object.fromEntries([...Object.entries(x.p), ...Object.entries(x.kp || {})].map(([k, v]) => [k, v * f * (x.kp?.[k] ? 1 : fi * st) * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1)]));
+    const fi = x.instr && !x.c ? D.instrF(S.r.instrument) : 1, st = x.c?.steen ? m.steenKeten : 1, mf = D.mechanismeF(S.r.mechanisme || 0);
+    return Object.fromEntries([...Object.entries(x.p), ...Object.entries(x.kp || {})].map(([k, v]) => [k, v * f * (x.kp?.[k] ? mf : fi * st * (x.c ? mf : 1)) * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1)]));
   }
   function waardeRate(S, m = mods(S)) { const R = rates(S, m); return RK.reduce((a, k) => a + RES[k].waarde * (R.prod[k] - R.use[k]), 0); }
 

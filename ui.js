@@ -184,7 +184,9 @@ function paneelDorp() {
         const pk = Object.keys(y.p).find(k => D.PRODUCT[k]);
         if (pk === 'remedie') wat += ` · voorraad ${fmt(S.r.remedie)}: ${S.r.remedie >= D.PRODUCT.remedie.per ? 'de volgende bosgebeurtenis duurt half zo lang' : `vanaf ${D.PRODUCT.remedie.per} duurt een bosgebeurtenis half zo lang`}`;
         if (pk === 'plank') wat += ` · nu −${Math.round((1 - D.plankF(S.r.plank)) * 100)}% bouwtijd (max −${D.PRODUCT.plank.x * 100}% bij ${D.PRODUCT.plank.vol} planken)`;
-        if (pk === 'onderdeel') wat += ` · nu −${Math.round((1 - D.onderdeelF(S.r.onderdeel)) * 100)}% verbruik in Frikto (max −${D.PRODUCT.onderdeel.x * 100}% bij ${D.PRODUCT.onderdeel.vol})`; }
+        if (pk === 'onderdeel') wat += ` · nu −${Math.round((1 - D.onderdeelF(S.r.onderdeel)) * 100)}% verbruik in Frikto (max −${D.PRODUCT.onderdeel.x * 100}% bij ${D.PRODUCT.onderdeel.vol})`;
+        if (pk === 'gepolijst') wat += ` · nu −${Math.round((1 - D.gepolijstF(S.r.gepolijst)) * 100)}% op fase-upgrades (max −${D.PRODUCT.gepolijst.x * 100}% bij ${D.PRODUCT.gepolijst.vol})`;
+        if (pk === 'mechanisme') wat += ` · nu +${Math.round((D.mechanismeF(S.r.mechanisme) - 1) * 100)}% op alle ketens (max +${D.PRODUCT.mechanisme.x * 100}% bij ${D.PRODUCT.mechanisme.vol})`; }
     }
     else if (y.o) {
       const nu = Object.keys(y.o).map(k => [k, E.cap(S, k)]); S.n[b]++; const na = Object.keys(y.o).map(k => E.cap(S, k)); S.n[b]--;
@@ -666,14 +668,16 @@ function volTekst(nu, c, net) {
   return '';
 }
 // ---------- grondstof-uitleg ----------
-const HERKOMST = { nevelparel: 'Valunari', kroonhars: 'Kroveli', wortelgloed: 'Lomaruun', hout: 'Takelom', bladeren: 'Lomavii', lianen: 'Lomavii', voedsel: 'Moloro', steen: 'Dorukha', kristal: 'Dorukha', gereedschap: 'Frikto', energie: 'Voelari', instrument: 'Voelari', remedie: 'Moloro', plank: 'Takelom', onderdeel: 'Frikto' };
+const HERKOMST = { nevelparel: 'Valunari', kroonhars: 'Kroveli', wortelgloed: 'Lomaruun', hout: 'Takelom', bladeren: 'Lomavii', lianen: 'Lomavii', voedsel: 'Moloro', steen: 'Dorukha', kristal: 'Dorukha', gereedschap: 'Frikto', energie: 'Voelari', instrument: 'Voelari', remedie: 'Moloro', plank: 'Takelom', onderdeel: 'Frikto', gepolijst: 'Dorukha', mechanisme: 'Frikto' };
 const WAARVOOR = { nevelparel: 'sleutelknopen in de upgradebomen (5 per knoop), upgrades naar fase 6 tot 8, Nevelzicht (een upgrade direct afmaken), het Nevelbad (een Band erbij) en het Bronwerk', kroonhars: 'upgrades naar fase 5, 7 en 8, de Harszegel (een rune 1,5× sterker en blijvend) en het Bronwerk',
   wortelgloed: 'De oude bron, de upgrade naar fase 8, Band boven de 30 (2 per Band)', hout: 'bijna elk gebouw', bladeren: 'woningen, Voelari en upgrades', lianen: 'bruggen, Hangtuinen en het openen van districten',
   voedsel: 'je bewoners: elke bewoner eet een beetje. Is het op, dan halveert alle andere productie', steen: 'grotere gebouwen en groeifase 3 en hoger',
   gereedschap: 'groeifase 3 en hoger', kristal: 'magische upgrades en Voelari', instrument: 'niets: je betaalt er niet mee. Hoe meer je er hebt, hoe meer Flohara-energie de Zangplek en de Ontmoetingsboom maken. Elomi verhoogt de opbrengst', energie: 'magische upgrades en de Hergroei',
   remedie: `niets: je betaalt er niet mee. Komt er een bosgebeurtenis, dan gebruikt die ${D.PRODUCT.remedie.per} remedies en duurt hij half zo lang`,
-  plank: `niets: je betaalt er niet mee. Hoe meer planken, hoe sneller je bouwt: tot −${D.PRODUCT.plank.x * 100}% bouwtijd bij ${D.PRODUCT.plank.vol} planken`,
-  onderdeel: `niets: je betaalt er niet mee. Hoe meer onderdelen, hoe minder de ketens in Frikto verbruiken: tot −${D.PRODUCT.onderdeel.x * 100}% bij ${D.PRODUCT.onderdeel.vol} onderdelen` };
+  plank: `niets: je betaalt er niet mee. Hoe meer planken, hoe sneller je bouwt: tot −${D.PRODUCT.plank.x * 100}% bouwtijd bij ${D.PRODUCT.plank.vol} planken. De Radermakerij verwerkt ook planken`,
+  onderdeel: `niets: je betaalt er niet mee. Hoe meer onderdelen, hoe minder de ketens in Frikto verbruiken: tot −${D.PRODUCT.onderdeel.x * 100}% bij ${D.PRODUCT.onderdeel.vol} onderdelen. De Radermakerij maakt er mechanismen van`,
+  gepolijst: `niets: je betaalt er niet mee. Yomi's vak: hoe meer gepolijste steen, hoe goedkoper elke upgrade naar een hogere fase: tot −${D.PRODUCT.gepolijst.x * 100}% bij ${D.PRODUCT.gepolijst.vol}`,
+  mechanisme: `niets: je betaalt er niet mee. Ori ontwerpt ze uit Droki's onderdelen en planken: hoe meer mechanismen, hoe meer alle ketens maken: tot +${D.PRODUCT.mechanisme.x * 100}% bij ${D.PRODUCT.mechanisme.vol}` };
 function uitleg(k) {
   const m = E.mods(S), R = E.rates(S, m);
   const makers = E.BK.filter(b => B[b].p?.[k]), opslag = E.BK.filter(b => B[b].o?.[k]), verbruik = E.BK.filter(b => B[b].c?.[k] && S.n[b]);

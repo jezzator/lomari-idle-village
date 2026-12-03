@@ -14,6 +14,8 @@ window.DATA = (() => {
     remedie:     { naam: 'Remedies',        kleur: '#9bc26a', waarde: 12,  cap: 100, product: true },
     plank:       { naam: 'Planken',         kleur: '#d8b27a', waarde: 5,   cap: 400, product: true },
     onderdeel:   { naam: 'Onderdelen',      kleur: '#a9adb8', waarde: 100, cap: 60,  product: true },
+    gepolijst:   { naam: 'Gepolijste steen', kleur: '#cfc7b8', waarde: 6,   cap: 300, product: true },
+    mechanisme:  { naam: 'Mechanismen',     kleur: '#c9a35a', waarde: 300, cap: 40,  product: true },
     energie:     { naam: 'Flohara-energie', kleur: '#c48ae8', waarde: 40,  cap: 150, nova: 1000 },   // nova = waarde voor Nova (anders gelijk aan waarde)
     nevelparel:  { naam: 'Nevelparels',     kleur: '#cfe6ef', waarde: 200,  cap: 100, zeldzaam: 'Valunari' },
     kroonhars:   { naam: 'Kroonhars',       kleur: '#f0b04a', waarde: 300,  cap: 100, zeldzaam: 'Kroveli' },
@@ -100,7 +102,10 @@ window.DATA = (() => {
   const instrF = n => 1 + INSTR.x * Math.log10(1 + Math.max(0, n));
   // Producten uit de GDD-ketens (v90). Je betaalt er niet mee; een voorraad helpt:
   // remedies: een bosgebeurtenis gebruikt er 'per' en duurt dan half zo lang · planken: tot −25% bouwtijd bij een volle stapel · onderdelen: ketens in Frikto tot −20% verbruik
-  const PRODUCT = { remedie: { per: 10, x: .5 }, plank: { vol: 300, x: .25 }, onderdeel: { vol: 100, x: .2 } };
+  // gepolijste steen (Yomi): upgrades naar een hogere fase tot −20% goedkoper · mechanismen (Ori): alle ketens maken tot +15% meer
+  const PRODUCT = { remedie: { per: 10, x: .5 }, plank: { vol: 300, x: .25 }, onderdeel: { vol: 100, x: .2 }, gepolijst: { vol: 250, x: .2 }, mechanisme: { vol: 30, x: .15 } };
+  const gepolijstF = n => 1 - PRODUCT.gepolijst.x * Math.min(1, Math.max(0, n) / PRODUCT.gepolijst.vol);
+  const mechanismeF = n => 1 + PRODUCT.mechanisme.x * Math.min(1, Math.max(0, n) / PRODUCT.mechanisme.vol);
   const plankF = n => 1 - PRODUCT.plank.x * Math.min(1, Math.max(0, n) / PRODUCT.plank.vol);
   const onderdeelF = n => 1 - PRODUCT.onderdeel.x * Math.min(1, Math.max(0, n) / PRODUCT.onderdeel.vol);
   // Bronwerk (deel C): staat De oude bron op fase 5, dan neemt hij zeldzame grondstoffen op. Wat je inlegt blijft bewaard,
@@ -259,6 +264,7 @@ window.DATA = (() => {
     kruidhut:  { naam: 'Kruidenhut',        d: 'Moloro', p: { remedie: .1 }, c: { voedsel: .5, bladeren: .5 }, k: { hout: 600, bladeren: 400 }, w: 1 },
     voorraad:  { naam: 'Voorraadhol',       d: 'Moloro', o: { voedsel: 400 }, k: { hout: 60, bladeren: 30 } },
     groeve:    { naam: 'Steengroeve',       d: 'Dorukha', p: { steen: .4 }, k: { hout: 90 }, w: 1 },
+    houwerij:  { naam: 'Steenhouwerij',     d: 'Dorukha', p: { gepolijst: .2 }, c: { steen: .8 }, k: { hout: 2500, steen: 900 }, w: 1 },
     tunnel:    { naam: 'Tunnelgang',        d: 'Dorukha', p: { steen: 3.5 }, k: { hout: 1500, steen: 120 }, w: 2 },
     kristgrot: { naam: 'Kristalgrot',       d: 'Dorukha', p: { kristal: .05 }, k: { hout: 900, steen: 500 }, w: 2 },
     kristader: { naam: 'Kristaladers',      d: 'Dorukha', p: { kristal: .4 }, k: { steen: 8000, kristal: 150, gereedschap: 300 }, w: 3 },
@@ -266,6 +272,7 @@ window.DATA = (() => {
     werkbank:  { naam: 'Werkbank',          d: 'Frikto', p: { gereedschap: .4 }, c: { hout: 1.2, steen: .3 }, k: { hout: 400, steen: 80 }, w: 1 },
     smidse:    { naam: 'Grote werkplaats',  d: 'Frikto', p: { gereedschap: 3.5 }, c: { hout: 8, steen: 2.5 }, k: { hout: 6000, steen: 1200, gereedschap: 100 }, w: 3 },
     slijperij: { naam: 'Slijperij',         d: 'Frikto', p: { kristal: .15 }, c: { steen: 3, gereedschap: .3 }, k: { hout: 3000, steen: 2000, gereedschap: 200 }, w: 2 },
+    rader:     { naam: 'Radermakerij',      d: 'Frikto', p: { mechanisme: .01 }, c: { onderdeel: .02, plank: .3 }, k: { hout: 15000, steen: 4000, gereedschap: 500 }, w: 2 },
     smeed:     { naam: 'Smeedhoek',         d: 'Frikto', p: { onderdeel: .05 }, c: { gereedschap: .5, steen: .3 }, k: { hout: 8000, steen: 1500, gereedschap: 150 }, w: 2 },
     gerkist:   { naam: 'Gereedschapsopslag', d: 'Frikto', o: { gereedschap: 200 }, k: { hout: 200, steen: 50 } },
     zangplek:  { naam: 'Zangplek',          d: 'Voelari', nacht: true, p: { energie: .02 }, kp: { instrument: .1 }, kc: { hout: .6, lianen: .3 }, instr: true, k: { bladeren: 600, lianen: 250 }, w: 1 },
@@ -456,5 +463,5 @@ window.DATA = (() => {
     { id: 'gm4', tak: 'Gemeenschap', extra: true, naam: 'Samen bouwen',    tekst: 'Upgrades naar een hogere fase 20% goedkoper', k: 100, eis: 'gm2', fx: [{ t: 'faseKost', x: .8 }] },
   ];
 
-  return { PRODUCT, plankF, onderdeelF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
+  return { PRODUCT, plankF, onderdeelF, gepolijstF, mechanismeF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
 })();

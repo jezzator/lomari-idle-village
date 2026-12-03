@@ -10,6 +10,14 @@ window.ART = (() => {
 
   // Elk gebouw: f(fase) → SVG-inhoud in een 64×64 vak, grond op y≈58
   const G = {
+    houwerij: f => `<rect x="10" y="40" width="44" height="17" rx="2" fill="${ST}"/><rect x="10" y="40" width="44" height="4" fill="${ST2}"/>
+      <path d="M8 40l24-14 24 14z" fill="${H2}"/><rect x="26" y="46" width="12" height="11" rx="1.5" fill="#3d3328"/>
+      ${Array.from({ length: Math.min(4, f) }, (_, i) => `<rect x="${12 + i * 10}" y="52" width="8" height="5" rx="1" fill="#cfc7b8" stroke="${ST}" stroke-width=".6"/><path d="M${13 + i * 10} 53.5h5" stroke="#fff" stroke-width=".6" opacity=".7"/>`).join('')}
+      <line x1="46" y1="30" x2="52" y2="22" stroke="${H}" stroke-width="2" stroke-linecap="round"/><rect x="49" y="19" width="7" height="4" rx="1" transform="rotate(35 52 21)" fill="${ST2}"/>`,
+    rader: f => `<rect x="12" y="36" width="40" height="21" rx="2" fill="${H2}"/><path d="M9 37l23-13 23 13z" fill="${H}"/>
+      <g transform="translate(24 46)"><circle r="7" fill="#c9a35a"/><circle r="2.2" fill="#5a4320"/>${[0, 45, 90, 135].map(a => `<rect x="-1.4" y="-9.5" width="2.8" height="19" fill="#c9a35a" transform="rotate(${a})"/>`).join('')}</g>
+      ${f >= 2 ? `<g transform="translate(40 49)"><circle r="4.5" fill="#a9adb8"/><circle r="1.5" fill="#4a4f5a"/>${[0, 60, 120].map(a => `<rect x="-1" y="-6.3" width="2" height="12.6" fill="#a9adb8" transform="rotate(${a})"/>`).join('')}</g>` : ''}
+      <rect x="36" y="26" width="5" height="10" fill="${ST}"/>`,
     hakplek: f => `<rect x="20" y="44" width="16" height="12" rx="2" fill="${H2}"/><ellipse cx="28" cy="44" rx="8" ry="3" fill="${H3}"/><ellipse cx="28" cy="44" rx="4" ry="1.4" fill="none" stroke="${H}" stroke-width=".8"/>
       <line x1="30" y1="43" x2="40" y2="30" stroke="${H}" stroke-width="2.5" stroke-linecap="round"/><path d="M37 28l7 3-3 5z" fill="${ST2}"/>
       ${Array.from({ length: Math.min(4, f) }, (_, i) => `<rect x="${38 + (i % 2) * 6}" y="${52 - Math.floor(i / 2) * 5}" width="9" height="4.5" rx="2" fill="${i % 2 ? H3 : H2}"/>`).join('')}
@@ -121,6 +129,8 @@ window.ART = (() => {
     instrument: '<path d="M5 2v9" stroke="#8a5a2b" stroke-width="1.6"/><ellipse cx="5" cy="12" rx="3.6" ry="2.8" fill="#d9a66b"/><path d="M9 3q4 1 4 5M9 6q2 .5 2 2.5" stroke="#d9a66b" stroke-width="1.3" fill="none"/>',
     remedie: '<path d="M6 2h4v3l2 3v6H4V8l2-3z" fill="#9bc26a"/><path d="M6 2h4" stroke="#5d7a3a" stroke-width="1.4"/><path d="M8 8v4M6 10h4" stroke="#f3f7e8" stroke-width="1.4"/>',
     plank: '<rect x="2" y="4" width="12" height="3" rx=".8" fill="#d8b27a"/><rect x="2" y="9" width="12" height="3" rx=".8" fill="#b88a52"/><path d="M4 5.5h5M6 10.5h6" stroke="#8a6238" stroke-width=".7"/>',
+    gepolijst: '<path d="M3 6l5-3 5 3v5l-5 3-5-3z" fill="#cfc7b8"/><path d="M3 6l5 3 5-3M8 9v5" stroke="#8f8a80" stroke-width=".9" fill="none"/><path d="M5 5.5l2-1.2" stroke="#fff" stroke-width="1"/>',
+    mechanisme: '<circle cx="6" cy="9" r="3.6" fill="#c9a35a"/><circle cx="6" cy="9" r="1.2" fill="#5a4320"/><path d="M6 4v1.4M6 12.6V14M1 9h1.4M9.6 9H11M2.5 5.5l1 1M8.5 11.5l1 1M2.5 12.5l1-1M8.5 6.5l1-1" stroke="#c9a35a" stroke-width="1.6"/><circle cx="12" cy="5" r="2.4" fill="#a9adb8"/><circle cx="12" cy="5" r=".8" fill="#4a4f5a"/>',
     onderdeel: '<circle cx="8" cy="8" r="4.2" fill="#a9adb8"/><circle cx="8" cy="8" r="1.6" fill="#4a4f5a"/><path d="M8 1.5v2.5M8 12v2.5M1.5 8h2.5M12 8h2.5M3.4 3.4l1.8 1.8M10.8 10.8l1.8 1.8M3.4 12.6l1.8-1.8M10.8 5.2l1.8-1.8" stroke="#a9adb8" stroke-width="2"/>',
     nevelparel: '<circle cx="8" cy="9" r="5" fill="#eef8fc"/><circle cx="6.5" cy="7.5" r="1.5" fill="#fff"/><path d="M2 4q3-2 6 0t6 0" stroke="#cfe6ef" stroke-width="1.2" fill="none"/>',
     kroonhars: '<path d="M8 2 Q13 9 13 11 a5 5 0 0 1 -10 0 Q3 9 8 2z" fill="#f0b04a"/><circle cx="6.5" cy="10" r="1.3" fill="#ffe2a0"/>',
