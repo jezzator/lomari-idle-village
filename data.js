@@ -205,13 +205,13 @@ window.DATA = (() => {
   }
 
   const DISTRICTS = {
-    Takelom:  { functie: 'Bouwplaatsen en grote boomconstructies', open: {},                                    vak: [0, 0, 40, 28] },
-    Rikilari: { functie: 'Hoge bruggen en uitkijkplatforms',       open: { hout: 8000, lianen: 6000 },          vak: [60, 0, 40, 28] },
-    Lomavii:  { functie: 'Lianen, netten en hangende verbindingen', open: {},                                   vak: [0, 28, 34, 32] },
-    Voelari:  { functie: 'Zangplekken en de ontmoetingsplaats',    open: { bladeren: 500000, lianen: 160000, kristal: 1500 }, vak: [34, 28, 30, 40] },
-    Dorukha:  { functie: 'Ondergrondse gangen en ontdekkingen',    open: { hout: 2500 },                        vak: [64, 28, 36, 32] },
-    Moloro:   { functie: 'Familiekamers en slaapnesten',           open: {},                                    vak: [0, 60, 42, 40] },
-    Frikto:   { functie: 'Werkplaatsen en gereedschap',            open: { hout: 80000, steen: 15000 },          vak: [58, 60, 42, 40] },
+    Takelom:  { functie: 'Bouwplaatsen en grote boomconstructies', open: {},                                    vak: [1, 1, 30, 34] },
+    Rikilari: { functie: 'Hoge bruggen en uitkijkplatforms',       open: { hout: 8000, lianen: 6000 },          vak: [31, 0, 32, 30] },
+    Lomavii:  { functie: 'Lianen, netten en hangende verbindingen', open: {},                                   vak: [64, 1, 35, 35] },
+    Voelari:  { functie: 'Zangplekken en de ontmoetingsplaats',    open: { bladeren: 500000, lianen: 160000, kristal: 1500 }, vak: [1, 36, 40, 30] },
+    Dorukha:  { functie: 'Ondergrondse gangen en ontdekkingen',    open: { hout: 2500 },                        vak: [1, 66, 45, 33] },
+    Moloro:   { functie: 'Familiekamers en slaapnesten',           open: {},                                    vak: [54, 66, 45, 33] },
+    Frikto:   { functie: 'Werkplaatsen en gereedschap',            open: { hout: 80000, steen: 15000 },          vak: [60, 36, 39, 30] },
   };
   // Gebieden: buiten de dorpsplaat, vrij te spelen in de Sterrenstam. Blijven na elke Hergroei.
   const GEBIEDEN = {

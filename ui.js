@@ -91,6 +91,7 @@ function gebiedKnoppen() {
   const g = Object.keys(D.GEBIEDEN).filter(d => S.open.includes(d));
   $('#gebieden').innerHTML = g.length ? '<span>Gebieden:</span>' + g.map(d => `<button class="${sel === d ? 'sel' : ''}" data-sel="${d}" style="--dk:${DKLEUR[d]}">${d}${E.inDistrict(S, d).length ? ` · ${E.inDistrict(S, d).map(id => E.lomDef(id).naam).join(', ')}` : ''}</button>`).join('') : '';
 }
+const DORP_HEEFT_GEBOUWEN = true;
 function dorpGebouwen() {
   let h = '';
   for (const [d, x] of Object.entries(D.DISTRICTS)) {
@@ -99,6 +100,7 @@ function dorpGebouwen() {
     const faseWijk = faseMoment && B[faseMoment]?.d, fmax = Math.max(1, ...E.BK.filter(b => B[b].d === d && S.n[b] > 0).map(b => S.fase[b]));
     if (fmax >= 2) h += `<span class="wijk${faseWijk === d ? ' groeit' : ''}" style="left:${d === 'Voelari' ? l + w * .1 : l < 50 ? l + w * .44 : l + w * .04}%;top:${t + 1}%;width:${w * (d === 'Voelari' ? .8 : .52)}%">${ART.slinger(fmax, DKLEUR[d])}</span>`;
     const lijst = E.BK.filter(b => B[b].d === d && S.n[b] > 0).sort((a, b) => (S.fase[b] - S.fase[a]) || (S.n[b] - S.n[a])).slice(0, 6);
+    if (DORP_HEEFT_GEBOUWEN) continue;   // de dorpsplaat (canon, 3 dec 2026) toont alle gebouwen al
     lijst.forEach((b, i) => {
       const rij = i < 3 ? 0 : 1, kol = i % 3, f = S.fase[b];
       const cx = l + w * (.3 + kol * .2 + rij * .1), cy = t + hh * (rij ? .86 : .64);
