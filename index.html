@@ -186,6 +186,17 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}td,th{te
 main#hoofd{display:block;max-width:none;padding:0;margin:0}
 .dorp{padding:10px max(2vw,10px) calc(var(--bar) + 12px)}
 .plaatwrap{display:flex;justify-content:center}
+.plaatvak{position:relative}
+.plaatwrap{touch-action:pan-x pan-y}
+.plaatwrap.zoom{overflow:auto;justify-content:flex-start;align-items:flex-start;scrollbar-width:none;overscroll-behavior:contain}
+.plaatwrap.zoom::-webkit-scrollbar{display:none}
+.plaatwrap.zoom .plaat{height:auto!important;flex:none;max-width:none}
+.plaatwrap.sleept{cursor:grabbing}.plaatwrap.zoom:not(.sleept){cursor:grab}
+#zoomk{position:absolute;right:8px;top:8px;z-index:4;display:flex;flex-direction:column;gap:6px}
+#zoomk button{width:36px;height:36px;border-radius:18px;border:1px solid #f2c46a99;background:#1d1a10cc;color:#f6e7c1;font:700 22px/1 "Alegreya Sans",sans-serif;cursor:pointer;box-shadow:0 2px 8px #0008}
+#zoomk button:disabled{opacity:.35;cursor:default}
+@media(min-width:900px){.plaatvak{width:min(100%,calc((100vh - var(--kop) - var(--bar) - 124px) * 1.773));margin:0 auto}.plaatvak .plaat{width:100%}}
+
 .plaat{width:min(100%,calc((100vh - var(--kop) - var(--bar) - 124px) * 1.773));max-width:none}
 .dorpinfo{max-width:min(100%,calc((100vh - var(--kop) - var(--bar) - 124px) * 1.773));margin:8px auto 0}
 #gebieden{margin:0;flex:1 1 100%}
@@ -361,7 +372,7 @@ details.gekocht summary{cursor:pointer;display:inline-flex;align-items:center;mi
 </header>
 <main id="hoofd">
   <section class="dorp">
-    <div class="plaatwrap" id="plaatwrap"><div class="plaat"><img src="dorp.jpg" alt="Het Lomari-dorp in de oude boom, met de zeven districten"><canvas id="vlieg" aria-hidden="true"></canvas><div id="bouw" aria-hidden="true"></div><div id="spots"></div><div id="fx" aria-hidden="true"></div><button id="bol" hidden aria-label="Lichtbol: tik om te vangen"></button></div></div>
+    <div class="plaatvak"><div id="zoomk"><button data-zoom="1" aria-label="Inzoomen">+</button><button data-zoom="-1" aria-label="Uitzoomen" disabled>−</button></div><div class="plaatwrap" id="plaatwrap"><div class="plaat"><img src="dorp.jpg" alt="Het Lomari-dorp in de oude boom, met de zeven districten"><canvas id="vlieg" aria-hidden="true"></canvas><div id="bouw" aria-hidden="true"></div><div id="spots"></div><div id="fx" aria-hidden="true"></div><button id="bol" hidden aria-label="Lichtbol: tik om te vangen"></button></div></div></div>
     <div class="dorpinfo"><div id="gebieden"></div><span id="dag"></span><span id="bew"></span><span id="hon" hidden>Voedseltekort: productie gehalveerd</span><button id="gaven" aria-label="Gaven van het woud">Gaven</button><button id="verzamel" class="ak" data-knop="actie_verzamelen" aria-label="Verzamelen"></button></div>
     <div id="doelrij" aria-label="Doelen"></div>
   </section>

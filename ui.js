@@ -703,17 +703,54 @@ function lade(open) {
 function maten() {
   document.documentElement.style.setProperty('--kop', $('.top').offsetHeight + 'px');
   document.documentElement.style.setProperty('--bar', $('#tabs').offsetHeight + 'px');
-  const w = $('#plaatwrap');
+  const w = $('#plaatwrap'); if (zoom > 1) return;
   if (innerWidth < 900) w.style.height = Math.max(220, innerHeight - $('.top').offsetHeight - $('#tabs').offsetHeight - $('.dorpinfo').offsetHeight - ($('#doelrij')?.offsetHeight || 0) - 26) + 'px';
   else w.style.height = '';
 }
+// ---------- inzoomen en slepen op de dorpsplaat (GDD §10.1) ----------
+// Knijpen (telefoon), scrollwiel of de knoppen + en − zoomen van 1× tot 2,5×; slepen schuift de plaat. Tikken blijft werken.
+const ZMAX = 2.5; let zoom = 1, zbasis = null;
+function zetZoom(nz, cx, cy) {
+  const w = $('#plaatwrap'), p = w.querySelector('.plaat');
+  nz = Math.min(ZMAX, Math.max(1, nz)); if (nz < 1.02) nz = 1; if (Math.abs(nz - zoom) < .001) return;
+  const wr = w.getBoundingClientRect(), pr = p.getBoundingClientRect();
+  if (zoom === 1) zbasis = { w: pr.width, h: w.clientHeight };
+  const fx = cx ?? wr.left + wr.width / 2, fy = cy ?? wr.top + wr.height / 2;
+  const rx = (fx - pr.left) / pr.width, ry = (fy - pr.top) / pr.height;
+  zoom = nz;
+  $('#zoomk [data-zoom="-1"]').disabled = zoom === 1; $('#zoomk [data-zoom="1"]').disabled = zoom >= ZMAX;
+  if (zoom === 1) { w.classList.remove('zoom'); p.style.width = ''; zbasis = null; maten(); naarMidden(); return; }
+  w.classList.add('zoom'); w.style.height = zbasis.h + 'px';
+  const nw = zbasis.w * zoom; p.style.width = nw + 'px';
+  w.scrollLeft = rx * nw - (fx - wr.left); w.scrollTop = ry * nw / (1440 / 812) - (fy - wr.top);
+}
+function naarMidden() { const w = $('#plaatwrap'); if (innerWidth < 900 && w.scrollWidth > w.clientWidth) w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2; }
+$('#zoomk').onclick = e => { const b = e.target.closest('[data-zoom]'); if (b) zetZoom(zoom * (+b.dataset.zoom > 0 ? 1.4 : 1 / 1.4)); };
+{
+  const w = $('#plaatwrap'); let knijp = null, sleep = null, net = 0;
+  const afst = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  w.addEventListener('touchstart', e => { if (e.touches.length === 2) knijp = { d: afst(e.touches), z: zoom }; }, { passive: true });
+  w.addEventListener('touchmove', e => { if (!knijp || e.touches.length !== 2) return; e.preventDefault();
+    zetZoom(knijp.z * afst(e.touches) / knijp.d, (e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2); }, { passive: false });
+  w.addEventListener('touchend', e => { if (e.touches.length < 2) { if (knijp) net = Date.now(); knijp = null; } });
+  w.addEventListener('wheel', e => { if (e.deltaY > 0 && zoom === 1) return; e.preventDefault(); zetZoom(zoom * Math.exp(-e.deltaY * .0015), e.clientX, e.clientY); }, { passive: false });
+  // slepen met de muis (de vinger schuift al vanzelf); na echt slepen telt de klik niet als tik
+  w.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0 && zoom > 1) sleep = { x: e.clientX, y: e.clientY, l: w.scrollLeft, t: w.scrollTop, ver: false }; });
+  addEventListener('pointermove', e => { if (!sleep) return; const dx = e.clientX - sleep.x, dy = e.clientY - sleep.y;
+    if (!sleep.ver && Math.hypot(dx, dy) > 6) { sleep.ver = true; w.classList.add('sleept'); }
+    if (sleep.ver) { w.scrollLeft = sleep.l - dx; w.scrollTop = sleep.t - dy; } });
+  addEventListener('pointerup', () => { if (sleep?.ver) net = Date.now(); sleep = null; w.classList.remove('sleept'); });
+  w.addEventListener('click', e => { if (Date.now() - net < 250) { e.stopPropagation(); e.preventDefault(); } }, true);
+  w.addEventListener('dragstart', e => e.preventDefault());
+}
+addEventListener('resize', () => { if (zoom > 1) zetZoom(1); });
 addEventListener('resize', maten); new ResizeObserver(maten).observe(document.querySelector('.top'));
 $('#dicht').onclick = () => lade(false);
 addEventListener('keydown', e => { if (e.key === 'Escape' && ladeOpen && !$('#dlg').classList.contains('open')) lade(false); });
 function naarDistrict(d) {
   sel = d; tab = 'dorp'; render(); lade(true);
   const w = $('#plaatwrap'), v = D.DISTRICTS[d]?.vak;
-  if (v && w.scrollWidth > w.clientWidth) w.scrollTo({ left: (v[0] + v[2] / 2) / 100 * w.scrollWidth - w.clientWidth / 2, behavior: stil ? 'auto' : 'smooth' });
+  if (v && (w.scrollWidth > w.clientWidth || w.scrollHeight > w.clientHeight)) w.scrollTo({ left: (v[0] + v[2] / 2) / 100 * w.scrollWidth - w.clientWidth / 2, top: (v[1] + v[3] / 2) / 100 * w.scrollHeight - w.clientHeight / 2, behavior: stil ? 'auto' : 'smooth' });
 }
 
 // ---------- invoer ----------
