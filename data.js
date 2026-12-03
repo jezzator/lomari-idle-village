@@ -21,7 +21,7 @@ window.DATA = (() => {
     kostGroei: 1.17,            // prijs n-de exemplaar = basis × 1,17^n
     opslagGroei: 1.12,          // elk volgend opslaggebouw 12% groter
     opslagUren: 1,              // opslag past altijd minstens zoveel uur van je eigen productie (offline geen grens)
-    productieSchaal: 0.3,
+    productieSchaal: 0.33,      // v84: van 0,3 naar 0,33 als compensatie voor de Touwbrug-grens (brugVol)
     onderhoud: 0.012,           // voedsel/s per bewoner
     startBedden: 4,
     faseMax: 8,
@@ -41,6 +41,7 @@ window.DATA = (() => {
     mandX: .5,                  // een mand levert een halve tik op
     tikMin: 3,
     magieMax: 12,
+    brugVol: 50, brugNa: .5,    // Touwbruggen: de eerste brugVol tellen volledig mee, elke brug daarna voor brugNa
     // Bouwtijd (deel B): een upgrade naar fase 2..5 duurt zo lang; één project tegelijk per district. Bouw blijft direct.
     bouwSec: [60, 600, 3600, 14400, 28800, 57600, 86400], bouwTik: .03, bouwTikMin: 3,
     // Dag en nacht (deel B): één etmaal duurt dagSec seconden, het laatste deel is nacht

@@ -48,6 +48,7 @@ window.BALANS = (() => {
     }
     while (S.vondsten.length) E.kiesVondst(S, 0, 'buit');
     if (!S.n.hakplek) return E.koop(S, 'hakplek');           // eerst hout, anders kan hij vastlopen (hij tikt niet)
+    if (!S.n.pluk && S.r.hout >= E.kostVan(S, 'pluk').hout) return E.koop(S, 'pluk');   // ook bladeren: zonder bladeren geen bedden en geen voedsel
     const m = E.mods(S), R = E.rates(S, m);
     if (E.bedden(S) < E.banen(S) + 1) for (const b of ['familie', 'nest']) if (S.open.includes(B[b].d) && E.koop(S, b)) return true;
     if (R.prod.voedsel < R.use.voedsel * 1.1 && E.koop(S, 'bessen')) return true;

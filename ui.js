@@ -176,7 +176,7 @@ function paneelDorp() {
     else if (y.bed) wat = `<b>+${String(+((y.bed + (m.bed[b] || 0)) * (1 + BAL.faseBed * (f - 1)) * m.bedX).toFixed(1)).replace(".", ",")} bewoners</b> per stuk`;
     else if (y.uitkijk) { const t = Math.min(n, D.RIKI.uitkijkMax); wat = `<b>Nu +${String(+(D.RIKI.uitkijk * 100 * t).toFixed(1)).replace('.', ',')}% kans op een verborgen plek</b> · +1: +${String(+(D.RIKI.uitkijk * 100).toFixed(1)).replace('.', ',')}% (max ${D.RIKI.uitkijkMax})`; }
     else if (y.hangpad) wat = `<b>Nu −${Math.round(Math.min(D.RIKI.hangpadMax, D.RIKI.hangpad * n) * 100)}% reistijd</b> · +1: −${Math.round(D.RIKI.hangpad * 100)}% (max −${Math.round(D.RIKI.hangpadMax * 100)}%)`;
-    else if (y.brug) wat = `<b>+${Math.round(m.brug * 100)}% alle productie</b> per brug · verbindt twee districten`;
+    else if (y.brug) wat = `<b>+${Math.round(m.brug * 100)}% alle productie</b> per brug${S.n.brug >= D.BAL.brugVol ? ` (boven ${D.BAL.brugVol} bruggen de helft)` : ''} · verbindt twee districten`;
     else if (y.bron) wat = n ? `<b>Nu +${5 * f}% alle productie</b> · fase ${f} van 5${f < 5 ? ' · groeit vanzelf een fase bij elke Hergroei' : ''}` : '<b>+5% alle productie per fase</b> · blijft na Hergroei';
     if (y.nacht) wat += ` · 🌙 nachtgebouw: 's nachts ×${String(BAL.nachtGebNacht).replace('.', ',')}, overdag ×${String(BAL.nachtGebDag).replace('.', ',')}`;
     if (y.w) wat += ` · ${y.w} ${y.w > 1 ? 'werkers' : 'werker'}`;

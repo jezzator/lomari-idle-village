@@ -225,8 +225,9 @@ window.ENGINE = (() => {
   }
 
   const achAantal = S => Object.values(S.ach).filter(Boolean).length;
+  const brugTel = S => Math.min(S.n.brug, BAL.brugVol) + Math.max(0, S.n.brug - BAL.brugVol) * BAL.brugNa;   // Touwbruggen boven brugVol tellen half
   function globaal(S, m) {
-    return (1 + m.brug * S.n.brug) * (S.n.oudebron ? 1 + .05 * S.fase.oudebron : 1) * (1 + D.BRONWERK.prod * (S.bronwerk?.t || 0)) * (1 + D.JAAR.prod * (S.jaar || 0)) * 1.25 ** S.magie * (1 + BAL.novaPct * S.nova)
+    return (1 + m.brug * brugTel(S)) * (S.n.oudebron ? 1 + .05 * S.fase.oudebron : 1) * (1 + D.BRONWERK.prod * (S.bronwerk?.t || 0)) * (1 + D.JAAR.prod * (S.jaar || 0)) * 1.25 ** S.magie * (1 + BAL.novaPct * S.nova)
       * (1 + .01 * achAantal(S)) * m.alles * (1 + m.perDistrict * S.open.length) * (m.geenNacht ? 1 : gaveX(S));
   }
   // Dezelfde factoren als globaal(), los, voor het overzicht "Je bonussen". Alleen wat iets doet.
@@ -235,7 +236,7 @@ window.ENGINE = (() => {
       ['Nova', `${S.nova} × +${Math.round(BAL.novaPct * 100)}%`, 1 + BAL.novaPct * S.nova],
       ['Flohara-resonantie', `${S.magie} × ×1,25`, 1.25 ** S.magie],
       ['Prestaties', `${achAantal(S)} × +1%`, 1 + .01 * achAantal(S)],
-      ['Touwbruggen', `${S.n.brug} × +${Math.round(m.brug * 100)}%`, 1 + m.brug * S.n.brug],
+      ['Touwbruggen', `${S.n.brug} × +${Math.round(m.brug * 100)}%${S.n.brug > BAL.brugVol ? ` (boven ${BAL.brugVol} de helft)` : ''}`, 1 + m.brug * brugTel(S)],
       ['Werkliederen', `${S.open.length} districten × +${Math.round(m.perDistrict * 100)}%`, 1 + m.perDistrict * S.open.length],
       ['De oude bron', `fase ${S.fase.oudebron}`, S.n.oudebron ? 1 + .05 * S.fase.oudebron : 1],
       ['Bronwerk', `trede ${S.bronwerk?.t || 0}`, 1 + D.BRONWERK.prod * (S.bronwerk?.t || 0)],
