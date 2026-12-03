@@ -266,7 +266,7 @@ window.ENGINE = (() => {
     const keten = [];
     for (const b of BK) {
       const x = B[b]; if (!x.p || !S.n[b]) continue;
-      const f = S.n[b] * 2 ** (S.fase[b] - 1) * staff * g * BAL.productieSchaal * dF[x.d] * nachtB(S, b, m) * stilF(S, b, m) * runeGroeiX(S, b);
+      const f = S.n[b] * 2 ** (S.fase[b] - 1) * staff * g * BAL.productieSchaal * dF[x.d] * nachtB(S, b, m) * stilF(S, b, m) * runeGroeiX(S, b, m);
       if (x.kp) keten.push([b, f, x.kp, x.kc]);
       if (x.c) { keten.push([b, f, x.p, x.c]); continue; }
       const fi = x.instr ? D.instrF(S.r.instrument) : 1;
@@ -335,7 +335,9 @@ window.ENGINE = (() => {
   // Runen
   // Kale wanden: runen werken niet; gehaald: runen 25% sterker
   const runeSt = S => S.beproefKlaar?.wanden ? D.BEPROEF_RUNE : 1;
-  const runeGroeiX = (S, b) => S.rune?.[b] === 'groei' && !bep(S, 'wanden') ? 1 + .5 * (S.zegel?.[b] ? D.ZEGEL.sterk : 1) * runeSt(S) : 1;
+  // Rune van de nacht: 's nachts +80% (gemiddeld over een etmaal ~+24%, onder Eeuwige nacht altijd)
+  const runeGroeiX = (S, b, m) => { const r = S.rune?.[b]; if (bep(S, 'wanden') || !(r === 'groei' || (r === 'nacht' && !m?.geenNacht && isNacht(S)))) return 1;
+    return 1 + (r === 'groei' ? .5 : .8) * (S.zegel?.[b] ? D.ZEGEL.sterk : 1) * runeSt(S); };
   const runeVlotX = (S, b) => S.rune?.[b] === 'vlot' && !bep(S, 'wanden') ? 1 - (1 - (S.zegel?.[b] ? 1 / 3 : .5)) * runeSt(S) : 1;
   const runeKost = (S, r, m = mods(S)) => { const f = D.runeGroei ** Object.keys(S.rune || {}).filter(b => !S.zegel?.[b]).length;
     return Object.fromEntries(Object.entries(D.RUNE[r].kost).map(([k, v]) => [k, v * f * (k === 'kristal' ? m.runeKost : 1)])); };
@@ -803,7 +805,7 @@ window.ENGINE = (() => {
   function perStuk(S, b, m = mods(S)) {
     const x = B[b]; if (!x.p) return {};
     const lijst = verbindingen(S), bed = bedden(S, m), job = banen(S), staff = (job ? Math.min(1, bed / job) : 1) * helpF(bed, job, m);
-    const f = 2 ** (S.fase[b] - 1) * staff * globaal(S, m) * nachtB(S, b, m) * stilF(S, b, m) * runeGroeiX(S, b) * BAL.productieSchaal * (m.dist[x.d] || 1) * tevFactor(S, x.d, m) * verbindFactor(S, x.d, m, lijst);
+    const f = 2 ** (S.fase[b] - 1) * staff * globaal(S, m) * nachtB(S, b, m) * stilF(S, b, m) * runeGroeiX(S, b, m) * BAL.productieSchaal * (m.dist[x.d] || 1) * tevFactor(S, x.d, m) * verbindFactor(S, x.d, m, lijst);
     const fi = x.instr && !x.c ? D.instrF(S.r.instrument) : 1, st = x.c?.steen ? m.steenKeten : 1;
     return Object.fromEntries([...Object.entries(x.p), ...Object.entries(x.kp || {})].map(([k, v]) => [k, v * f * (x.kp?.[k] ? 1 : fi * st) * (m.res[k] || 1) * (m.resD[x.d + ':' + k] || 1)]));
   }

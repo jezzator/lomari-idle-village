@@ -285,7 +285,17 @@ function paneelUpgrades() {
       ? `<div class="up"><span class="upi">${ico(k)}</span><div><h3>${a.naam} ${D.ROMEIN[t]}</h3><p class="wat">${RES[k].naam} ×${stapT}</p><p class="nu">Nu: ${t} / ${max} · ×${x}</p><p class="kost">${kost(E.ambKost(S, k))}</p></div><button class="knop" data-amb="${k}">Koop</button></div>`
       : `<div class="up slot"><span class="upi">${ico(k)}</span><div><h3>${a.naam}</h3><p>${RES[k].naam} ×${stapT} per trede, ${max} treden</p><p class="eis">Vereist: ${a.open} × ${B[a.b].naam}</p></div></div>`;
   }
-  return h + '</div>';
+  return h + '</div>' + runenOverzicht();
+}
+function runenOverzicht() {
+  const lijst = E.BK.filter(b => B[b].p && S.n[b] > 0 && S.open.includes(B[b].d) && (S.fase[b] >= D.runeFase || S.zegel?.[b]));
+  let h = `<h2 class="cat"><span>ᚱ</span>Runen</h2>`;
+  if (!lijst.length) return h + `<p class="intro">Runen zet je in een productiegebouw vanaf fase ${D.runeFase}. Nog geen gebouw zo ver.</p>`;
+  const n = Object.keys(S.rune || {}).filter(b => S.rune[b]).length;
+  h += `<p class="intro">${n} ${n === 1 ? 'rune' : 'runen'} gezet. Elke nieuwe rune kost ${String(D.runeGroei).replace('.', ',')}× zoveel als de vorige; verzegelde runen tellen niet mee.</p><table class="runtab"><tr><th>Gebouw</th><th>Rune</th><th></th></tr>`;
+  for (const b of lijst) { const r = S.rune?.[b];
+    h += `<tr><td>${B[b].naam}<br><small class="nb">${B[b].d} · fase ${S.fase[b]}</small></td><td>${r ? D.RUNE[r].naam + (S.zegel?.[b] ? ' 🔒' : '') : '<span class="nb">nog geen</span>'}</td><td><button class="knop klein" data-ga="${B[b].d}">Ga naar</button></td></tr>`; }
+  return h + '</table>';
 }
 function boomHTML(id) {
   const l = S.lom[id], p = E.punten(S, id), heb = l.boom || [];

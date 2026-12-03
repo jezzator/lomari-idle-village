@@ -165,6 +165,7 @@ window.DATA = (() => {
     groei: { naam: 'Rune van groei', tekst: 'Dit gebouw maakt +50%', kost: { kristal: 40, steen: 400 } },
     rust:  { naam: 'Rune van rust',  tekst: 'Dit gebouw valt nooit stil door een gebeurtenis', kost: { kristal: 25, steen: 200 } },
     vlot:  { naam: 'Rune van vaart', tekst: 'Upgrades van dit gebouw bouwen twee keer zo snel', kost: { kristal: 25, hout: 2000 } },
+    nacht: { naam: 'Rune van de nacht', tekst: "Dit gebouw maakt 's nachts +80%", kost: { kristal: 25, hout: 1200 } },
   };
   const runeGroei = 1.6, runeFase = 3;
   // Bestedingen voor zeldzame grondstoffen
