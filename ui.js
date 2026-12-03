@@ -927,6 +927,31 @@ function opbrengstFx(dt) {
   el.innerHTML = `${ico(k)}+${fmtR(v * 2.2)}`; el.style.left = (x + (Math.random() * 10 - 5)) + '%'; el.style.top = (y + 4) + '%';
   $('#fx').appendChild(el); setTimeout(() => el.remove(), 2200);
 }
+// Seli (GDD §9): zolang Ritmische Afstemming of de Symfonie loopt, pulseren de districten die via een actief Verband
+// samenwerken, met een lichtende lijn ertussen en opstijgende noten. Alleen beeld: de bonus zelf zit al in de Verbanden.
+let seliT = 0;
+function seliFx(dt) {
+  const a = S.act?.seli; if (stil || document.hidden || !(a?.over > 0)) { seliT = 9; return; }
+  seliT += dt; if (seliT < (a.ult ? 1.1 : 1.6)) return; seliT = 0;
+  const m = E.mods(S), waar = id => { const l = S.lom[id]; return l && E.inDistrict(S, l.d).includes(id) && D.DISTRICTS[l.d] ? l.d : null; };
+  const paren = [], wijken = new Set();
+  for (const v of LM.V.filter(v => m.verbanden.includes(v.id))) {
+    const ds = [...new Set(v.leden.map(waar).filter(Boolean))]; ds.forEach(d => wijken.add(d));
+    for (let i = 1; i < ds.length; i++) paren.push([ds[0], ds[i]]);
+  }
+  if (!wijken.size && waar('seli')) wijken.add(waar('seli'));
+  const fx = $('#fx'), kl = a.ult ? 'ult' : '';
+  if (paren.length) {
+    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'harmlijn ' + kl); sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('preserveAspectRatio', 'none');
+    sv.innerHTML = [...new Map(paren.map(p => [p.slice().sort().join(), p])).values()].map(([x, y]) => { const [x1, y1] = MIDDEN(x), [x2, y2] = MIDDEN(y); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" vector-effect="non-scaling-stroke"/>`; }).join('');
+    fx.appendChild(sv); setTimeout(() => sv.remove(), 1500);
+  }
+  for (const d of wijken) {
+    const [x, y] = MIDDEN(d), p = document.createElement('div'); p.className = 'harm ' + kl; p.style.left = x + '%'; p.style.top = y + '%'; fx.appendChild(p); setTimeout(() => p.remove(), 1500);
+    const n = document.createElement('div'); n.className = 'noot'; n.textContent = Math.random() < .5 ? '♪' : '♫';
+    n.style.left = (x + Math.random() * 8 - 4) + '%'; n.style.top = (y - 2) + '%'; fx.appendChild(n); setTimeout(() => n.remove(), 2000);
+  }
+}
 (function vliegjes() {
   const c = $('#vlieg'); if (!c || stil) return; const g = c.getContext('2d'); let W = 0, Hh = 0;
   const pas = () => { const r = c.getBoundingClientRect(); W = c.width = r.width * devicePixelRatio; Hh = c.height = r.height * devicePixelRatio; };
@@ -968,7 +993,7 @@ setInterval(() => {
   gaveMeld(); gaveKnop();
   if (sinds > 10) { sinds = 0; bewaar(); }
   if (auto.length && maakSig() !== sig) render(); else ververs();
-  opbrengstFx(dt);
+  opbrengstFx(dt); seliFx(dt);
 }, 250);
 addEventListener('pagehide', bewaar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { verborgen = true; bewaar(); } else { verborgen = false; const weg = (Date.now() - S.t) / 1000; if (weg > 60) { const o = E.offline(S, weg); toast(`Terug na ${duur(o.sec)}: het dorp heeft ${duur(o.eff)} doorgewerkt`); } vorige = performance.now(); } });

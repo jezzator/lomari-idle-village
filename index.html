@@ -151,9 +151,17 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}td,th{te
 #gebieden{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;color:#cdbf9f;font-size:14px}#gebieden:empty{display:none}
 #gebieden button{min-height:40px;border-radius:20px;border:2px solid var(--dk);background:var(--bg2);color:var(--perk);padding:0 14px;cursor:pointer;font:500 15px "Alegreya Sans"}
 #gebieden button.sel{background:var(--dk);color:#fff}
-#vlieg,#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#vlieg{mix-blend-mode:screen}
+#vlieg,#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#fx{z-index:2}#vlieg{mix-blend-mode:screen}
 .spot.leeft::after{content:"";position:absolute;inset:18%;border-radius:50%;background:radial-gradient(circle,#ffd77a33,transparent 70%);animation:adem 4s ease-in-out infinite;pointer-events:none}
 @keyframes adem{50%{opacity:.25;transform:scale(1.08)}}
+.harm{position:absolute;width:10%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:3px solid #ecd9ff;box-shadow:0 0 22px #b98cf0,inset 0 0 16px #b98cf088;animation:harm 1.5s ease-out forwards;pointer-events:none}
+.harm.ult{border-color:#ffe3a0;box-shadow:0 0 22px #f2c46a,inset 0 0 14px #f2c46a66}
+@keyframes harm{from{width:4%;opacity:.95}to{width:22%;opacity:0}}
+.harmlijn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;animation:harmlijn 1.5s ease-in-out forwards}
+.harmlijn line{stroke:#efdcff;stroke-width:3.5;stroke-dasharray:6 5;filter:drop-shadow(0 0 4px #b98cf0)}
+.harmlijn.ult line{stroke:#ffe3a0;filter:drop-shadow(0 0 5px #f2c46a)}
+@keyframes harmlijn{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+.noot{position:absolute;transform:translate(-50%,0);font:700 20px serif;color:#f1e2ff;text-shadow:0 0 8px #9b6ad6,0 1px 2px #000;animation:stijg 2s ease-out forwards;pointer-events:none}
 .stijg{position:absolute;transform:translate(-50%,0);display:flex;align-items:center;gap:3px;font:700 14px "Alegreya Sans";color:#fff6dc;text-shadow:0 1px 3px #000,0 0 8px #000a;animation:stijg 2.2s ease-out forwards;white-space:nowrap}
 .stijg .ri{width:15px;height:15px}
 @keyframes stijg{0%{opacity:0;transform:translate(-50%,6px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-46px)}}
@@ -165,7 +173,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}td,th{te
 .ico svg,.ico .gbeeld{width:56px;height:56px}.gb{grid-template-columns:56px minmax(0,1fr) auto}
 .gb.flits{animation:flits .7s ease-out}@keyframes flits{0%{background:#f2c46a66}100%{background:transparent}}
 .gb.groei .ico{animation:groei 1.2s ease-out}@keyframes groei{0%{filter:drop-shadow(0 0 0 #f2c46a);transform:scale(1)}40%{filter:drop-shadow(0 0 14px #f2c46a);transform:scale(1.25)}100%{filter:none;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.wijk.groeit,.slinger .ster,.golf,.spot.leeft::after,.stijg,.gb.flits,.gb.groei .ico{animation:none}}
+@media(prefers-reduced-motion:reduce){.harm,.harmlijn,.noot,.wijk.groeit,.slinger .ster,.golf,.spot.leeft::after,.stijg,.gb.flits,.gb.groei .ico{animation:none}}
 #db h3{font-size:17px;margin:10px 0 2px}#db ul{margin:2px 0;padding-left:20px;font-size:14px}#db p{margin:6px 0}
 @media(max-width:380px){.rs .tijd{grid-row:4!important;grid-column:1/4!important;text-align:left!important}.rs{padding:3px}.rs b{font-size:12.5px}.rs small{font-size:9px}.rs .rn .ri{width:12px;height:12px}}
 @media(max-width:520px){.ico svg,.ico .gbeeld{width:44px;height:44px}.gb{grid-template-columns:44px minmax(0,1fr)}.banier{width:30px;height:38px}.spot .lmk img{width:18px;height:18px}}
