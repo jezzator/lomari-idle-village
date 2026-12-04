@@ -313,38 +313,56 @@ function upgradeKaart(u) {
          : `<ul class="eisl">${eisVoortgang(u.eis)}</ul>`}</div>
     ${ok ? `<button class="knop" data-up="${u.id}">Koop</button>` : ''}</div>`;
 }
-function paneelUpgrades() {
-  let h = '';
-  for (const [c, naam] of Object.entries(D.CAT)) {
-    const lijst = D.U.filter(u => u.cat === c && !S.up[u.id]), klaar = D.U.filter(u => u.cat === c && S.up[u.id]).length;
-    h += `<h2 class="cat"><span>${CATICO[c]}</span>${naam}</h2><div class="upgrid">`;
-    if (c === 'D') {
-      const max = E.mods(S).magieMax;
-      h += S.open.includes('Voelari')
-        ? (S.magie < max ? `<div class="up"><span class="upi"><b>✦</b></span><div><h3>Flohara-resonantie ${D.ROMEIN[S.magie]}</h3><p class="wat">Alle productie ×1,25</p><p class="nu">Nu: ${S.magie} / ${max}</p><p class="kost">${kost(E.magieKost(S))}</p></div><button class="knop" data-magie="1">Koop</button></div>`
-          : `<p class="intro">Alle ${max} resonanties gekocht.</p>`)
-        : `<div class="up slot"><span class="upi"><b>✦</b></span><div><h3>Flohara-resonantie</h3><p>Alle productie ×1,25, ${max} niveaus</p><p class="eis">Vereist: Voelari open</p></div></div>`;
-    }
-    h += lijst.sort((a, b) => (E.eisOk(S, b.eis) - E.eisOk(S, a.eis)) || (E.kan(S, E.upKost(S, b)) - E.kan(S, E.upKost(S, a)))).map(upgradeKaart).join('');
-    h += '</div>';
-    if (klaar) h += `<details class="gekocht"><summary>✓ ${klaar} gekocht</summary>${D.U.filter(u => u.cat === c && S.up[u.id]).map(u => `<span class="stempel">${u.naam} <small>${u.tekst}</small></span>`).join('')}</details>`;
+// Upgradescherm naar het ontwerp van Jesse (4 dec 2026): negen categorieën als iconenrij, kaarten met drie statussen.
+// De indeling van de spelcategorieën over de negen tabbladen is een voorstel (OPEN), de upgrades zelf zijn ongewijzigd.
+const UPTAB = [['nu', 'Nu te koop'], ['woudkennis', 'Woudkennis'], ['ambachten', 'Ambachten'], ['runen', 'Runen'], ['gebouwen', 'Gebouwen'], ['productie', 'Productie'], ['opslag', 'Opslag'], ['lomari', 'Lomari'], ['verdieping', 'Verdieping']];
+const upTabVan = u => u.cat === 'A' || u.cat === 'F' ? 'productie' : u.cat === 'B' ? (u.fx.some(f => f.t === 'opslag') ? 'opslag' : 'gebouwen') : u.cat === 'C' ? 'gebouwen' : u.cat === 'G' ? 'opslag' : u.cat === 'E' ? 'lomari' : 'verdieping';
+let upTab = null;
+// Alle kooprijen als één lijst: { tab, naam, wat, eff, st: 'open'|'slot'|'heb', kost, eis, knop, res }
+function upItems() {
+  const r = [], resVan = u => { const v = (u.fx || []).find(f => f.res)?.res, k = Array.isArray(v) ? v[0] : v; return RES[k] ? k : null; };
+  for (const u of D.U) {
+    const ok = E.eisOk(S, u.eis), heb = !!S.up[u.id], nu = ok && !heb ? effectNu(u) : [];
+    r.push({ tab: upTabVan(u), naam: u.naam, wat: nu.length > 2 ? `${nu.slice(0, 2).join('; ')} en ${nu.length - 2} meer` : nu.join('; '), eff: u.tekst, st: heb ? 'heb' : ok ? 'open' : 'slot', kost: E.upKost(S, u), eis: ok ? '' : eisVoortgang(u.eis), knop: `data-up="${u.id}"`, res: resVan(u) });
+  }
+  const max = E.mods(S).magieMax, vo = S.open.includes('Voelari');
+  r.push({ tab: 'verdieping', naam: `Flohara-resonantie${vo && S.magie < max ? ' ' + D.ROMEIN[S.magie] : ''}`, wat: vo ? `Nu: ${S.magie} / ${max}` : `${max} niveaus`, eff: 'Alle productie ×1,25', st: S.magie >= max ? 'heb' : vo ? 'open' : 'slot', kost: E.magieKost(S), eis: '<li>○ Voelari open</li>', knop: 'data-magie="1"', res: 'energie' });
+  for (const [k, x] of Object.entries(D.KENNIS)) {
+    const t = S.kennis?.[k] || 0, open = E.kennisOpen(S);
+    r.push({ tab: 'woudkennis', naam: `${x.naam}${open ? ' ' + (t + 1) : ''}`, wat: open ? `Nu: ${t} ${t === 1 ? 'trede' : 'treden'}` : '', eff: x.tekst, st: open ? 'open' : 'slot', kost: { energie: E.kennisKost(S, k) }, eis: '<li>○ Voelari open</li>', knop: `data-kennis="${k}"`, res: null });
   }
   const stapT = String(D.AMB.stap).replace('.', ',');
-  h += `<h2 class="cat"><span>❧</span>Woudkennis</h2>`;
-  h += '<div class="upgrid">';
-  if (!E.kennisOpen(S)) h += `<div class="up slot"><span class="upi"><b>❧</b></span><div><h3>Woudkennis</h3><p>Productie, opslag, verzamelen en bouwtijd</p><p class="eis">Vereist: Voelari open</p></div></div>`;
-  else for (const [k, x] of Object.entries(D.KENNIS)) { const t = S.kennis?.[k] || 0;
-    h += `<div class="up"><span class="upi"><b>❧</b></span><div><h3>${x.naam} ${t + 1}</h3><p class="wat">${x.tekst}</p><p class="nu">Nu: ${t} ${t === 1 ? 'trede' : 'treden'}</p><p class="kost">${kost({ energie: E.kennisKost(S, k) })}</p></div><button class="knop" data-kennis="${k}"${E.kan(S, { energie: E.kennisKost(S, k) }) ? '' : ' disabled'}>Koop</button></div>`; }
-  h += `</div><h2 class="cat"><span>⚒</span>Ambachten</h2><div class="upgrid">`;
   for (const k of E.RK) {
     if (!D.AMBACHT[k] || (RES[k].zeldzaam && !S.open.includes(RES[k].zeldzaam))) continue;
-    const a = D.AMBACHT[k], t = E.ambTrede(S, k), max = E.ambMax(k), x = (D.AMB.stap ** t).toFixed(2).replace('.', ',');
-    if (t >= max) { h += `<div class="up heb"><span class="upi">${ico(k)}</span><div><h3>✓ ${a.naam}</h3><p class="wat">Alle ${max} treden (${RES[k].naam} ×${x})</p></div></div>`; continue; }
-    h += E.ambOpen(S, k)
-      ? `<div class="up"><span class="upi">${ico(k)}</span><div><h3>${a.naam} ${D.ROMEIN[t]}</h3><p class="wat">${RES[k].naam} ×${stapT}</p><p class="nu">Nu: ${t} / ${max} · ×${x}</p><p class="kost">${kost(E.ambKost(S, k))}</p></div><button class="knop" data-amb="${k}">Koop</button></div>`
-      : `<div class="up slot"><span class="upi">${ico(k)}</span><div><h3>${a.naam}</h3><p>${RES[k].naam} ×${stapT} per trede, ${max} treden</p><p class="eis">Vereist: ${a.open} × ${B[a.b].naam}</p></div></div>`;
+    const a = D.AMBACHT[k], t = E.ambTrede(S, k), max = E.ambMax(k), x = (D.AMB.stap ** t).toFixed(2).replace('.', ','), open = E.ambOpen(S, k), genoeg = S.n[a.b] >= a.open;
+    r.push({ tab: 'ambachten', naam: `${a.naam}${open && t < max ? ' ' + D.ROMEIN[t] : ''}`, wat: open ? `Nu: ${t} / ${max} · ×${x}` : `${max} treden`, eff: t >= max ? `Alle ${max} treden (${RES[k].naam} ×${x})` : `${RES[k].naam} ×${stapT}`, st: t >= max ? 'heb' : open ? 'open' : 'slot', kost: E.ambKost(S, k), eis: `<li class="${genoeg ? 'ok' : ''}">${genoeg ? '✓' : '○'} ${a.open}× ${B[a.b].naam}</li>`, knop: `data-amb="${k}"`, res: k });
   }
-  return h + '</div>' + runenOverzicht();
+  return r;
+}
+function upKaart(x) {
+  const beeld = x.res && GR_BEELD.has(x.res) ? `<img src="grondstof/${x.res}.png" alt="">` : x.res ? ico(x.res) : `<img src="upgrade/cat-${x.tab}.png" alt="">`;
+  const st = x.st === 'heb' ? 'gekocht' : x.st === 'slot' ? 'vergrendeld' : 'beschikbaar';
+  const rechts = x.st === 'heb' ? '<div class="uk-gekocht"><span>Gekocht</span></div>'
+    : x.st === 'slot' ? `<span class="uk-pil slot"><img src="upgrade/st-vergrendeld.png" alt="">Vergrendeld</span><div class="uk-eis"><b>Vereist:</b><ul>${x.eis}</ul></div>`
+    : `<span class="uk-pil kan">Beschikbaar</span><div class="uk-kost"><span>Kosten:</span>${kost(x.kost)}</div><button class="uk-koop" ${x.knop}${E.kan(S, x.kost) ? '' : ' disabled'}>Kopen</button>`;
+  return `<article class="uk ${x.st}"><img class="uk-st" src="upgrade/st-${st}.png" alt="${st[0].toUpperCase() + st.slice(1)}">
+    <div class="uk-beeld">${beeld}</div>
+    <div class="uk-tekst"><h3>${x.naam}</h3>${x.wat ? `<p>${x.wat[0].toUpperCase() + x.wat.slice(1)}</p>` : ''}<p class="uk-eff"><span>Effect:</span> <b>${x.eff}</b></p></div>
+    <div class="uk-rechts">${rechts}</div></article>`;
+}
+function paneelUpgrades() {
+  const items = upItems(), kanNu = x => x.st === 'open' && E.kan(S, x.kost);
+  const tel = Object.fromEntries(UPTAB.map(([t]) => [t, items.filter(x => (t === 'nu' || x.tab === t) && kanNu(x)).length]));
+  if (!upTab) upTab = tel.nu ? 'nu' : 'productie';
+  let h = `<div class="upkop"><div class="uplint"><span>Upgrades</span></div><p class="upsub">Verbeter de mogelijkheden van je dorp</p></div>
+    <nav class="uptabs" aria-label="Categorieën">${UPTAB.map(([t, n]) => `<button data-upt="${t}" aria-pressed="${upTab === t}" aria-label="${n}"><img src="upgrade/cat-${t}.png" alt="">${tel[t] ? `<i>${tel[t]}</i>` : ''}</button>`).join('')}</nav><div class="uplijst">`;
+  if (upTab === 'runen') return h + `<div class="uk-runen">${runenOverzicht()}</div></div>`;
+  const rang = x => x.st === 'heb' ? 3 : x.st === 'slot' ? 2 : E.kan(S, x.kost) ? 0 : 1;
+  const lijst = items.filter(x => upTab === 'nu' ? kanNu(x) : x.tab === upTab).sort((a, b) => rang(a) - rang(b));
+  const open = lijst.filter(x => x.st !== 'heb'), heb = lijst.filter(x => x.st === 'heb');
+  h += open.map(upKaart).join('') || `<p class="uk-leeg">${upTab === 'nu' ? 'Nu niets te koop. Kijk bij de categorieën wat eraan komt.' : 'Alles in deze categorie is gekocht.'}</p>`;
+  if (heb.length) h += `<details class="uk-heb"><summary><img src="upgrade/st-gekocht.png" alt="">${heb.length} gekocht</summary>${heb.map(upKaart).join('')}</details>`;
+  return h + '</div>';
 }
 function runenOverzicht() {
   const lijst = E.BK.filter(b => B[b].p && S.n[b] > 0 && S.open.includes(B[b].d) && (S.fase[b] >= D.runeFase || S.zegel?.[b]));
@@ -631,6 +649,7 @@ function ververs() {
   $$('[data-up]').forEach(el => el.disabled = !E.kan(S, E.upKost(S, D.U.find(u => u.id === el.dataset.up))));
   $$('[data-magie]').forEach(el => el.disabled = !E.kan(S, E.magieKost(S)));
   $$('[data-amb]').forEach(el => el.disabled = !E.kan(S, E.ambKost(S, el.dataset.amb)));
+  $$('[data-kennis]').forEach(el => el.disabled = !E.kan(S, { energie: E.kennisKost(S, el.dataset.kennis) }));
   $$('[data-open]').forEach(el => { const c = D.DISTRICTS[el.dataset.open].open, p = E.past(S, c, m); el.disabled = !p || !E.kan(S, c); el.textContent = p ? `Open ${el.dataset.open}` : 'Opslag te klein: bouw eerst meer opslag'; });
   $$('.kc').forEach(el => el.classList.toggle('mis', S.r[el.dataset.r] < +el.dataset.v - 1e-9));
   $$('[data-reis]').forEach(el => { const l = S.lom[el.dataset.reis]; if (l) el.textContent = duur(l.reis); });
@@ -822,6 +841,7 @@ $('#verzamel').onclick = () => {
 };
 // Grote tekeningen van de Lomari (portret/groot/); tik op het portret in het Lomari-paneel.
 const GROOT = new Set(['beki', 'brakka', 'droki', 'elomi', 'kavo', 'koro', 'liri', 'melo', 'niko', 'nira', 'ori', 'piko', 'seli', 'sora', 'tiku', 'varo', 'veyra', 'yomi']);
+$('#paneel').addEventListener('click', e => { const t = e.target.closest('[data-upt]'); if (t) { upTab = t.dataset.upt; render(); $('#paneel').scrollTop = 0; } });
 $('#paneel').addEventListener('click', e => {
   const gb = e.target.closest('[data-gbeeld]'), db = e.target.closest('[data-dbeeld]');
   if (gb) dialoog(B[gb.dataset.gbeeld].naam, `<img src="${ART.beeldGroot(gb.dataset.gbeeld)}" alt="${B[gb.dataset.gbeeld].naam}" style="width:100%;border-radius:12px;display:block">`, 'Sluiten');

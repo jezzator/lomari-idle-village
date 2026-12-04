@@ -8,4 +8,5 @@ cpSync('muziek', 'www/muziek', { recursive: true });
 cpSync('gebouw', 'www/gebouw', { recursive: true });
 cpSync('knoppen', 'www/knoppen', { recursive: true });
 cpSync('grondstof', 'www/grondstof', { recursive: true });
+cpSync('upgrade', 'www/upgrade', { recursive: true });
 console.log('www klaar');
