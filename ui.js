@@ -345,8 +345,8 @@ function upKaart(x) {
   const rechts = x.st === 'heb' ? '<div class="uk-gekocht"><span>Gekocht</span></div>'
     : x.st === 'slot' ? `<span class="uk-pil slot">Vergrendeld</span><div class="uk-eis"><b>Vereist:</b><ul>${x.eis}</ul></div>`
     : `<span class="uk-pil kan">Beschikbaar</span><div class="uk-kost"><span>Kosten:</span>${kost(x.kost)}</div><button class="uk-koop" ${x.knop}${E.kan(S, x.kost) ? '' : ' disabled'}>Kopen</button>`;
-  return `<article class="uk ${x.st}">
-    <div class="uk-beeld">${beeld}<img class="uk-st" src="upgrade/st-${st}.png" alt="${st[0].toUpperCase() + st.slice(1)}"></div>
+  return `<article class="uk ${x.st}"><img class="uk-st" src="upgrade/st-${st}.png" alt="${st[0].toUpperCase() + st.slice(1)}">
+    <div class="uk-beeld">${beeld}</div>
     <div class="uk-tekst"><h3>${x.naam}</h3>${x.wat ? `<p>${x.wat[0].toUpperCase() + x.wat.slice(1)}</p>` : ''}<p class="uk-eff"><span>Effect:</span> <b>${x.eff}</b></p></div>
     <div class="uk-rechts">${rechts}</div></article>`;
 }
