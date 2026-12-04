@@ -1,0 +1,105 @@
+/* Lomari — gedeelde schermbouwset v1
+   Alleen presentatie. Geen spelregels, waarden of canonieke inhoud.
+   Palette volgt de bestaande mosbruine basis, perkament, goud en bloemviolet. */
+:root{
+  --ui-wood:#3b2a1a;
+  --ui-wood-deep:#24180f;
+  --ui-wood-light:#76512f;
+  --ui-parchment:#f2e4c4;
+  --ui-parchment-light:#fbf3e1;
+  --ui-parchment-edge:#d9c59c;
+  --ui-ink:#2b2116;
+  --ui-muted:#6e5d45;
+  --ui-gold:#e9a93b;
+  --ui-gold-light:#f2c46a;
+  --ui-violet:#8a5fb0;
+  --ui-green:#3d5a2c;
+  --ui-red:#c4513f;
+  --ui-radius-sm:8px;
+  --ui-radius-md:12px;
+  --ui-radius-lg:16px;
+  --ui-shadow:0 3px 10px #0003;
+}
+/* Basisframe: rustig perkament met een ambachtelijke houten rand. */
+.ui-frame{
+  color:var(--ui-ink);
+  background:linear-gradient(145deg,var(--ui-parchment-light),var(--ui-parchment));
+  border:2px solid var(--ui-parchment-edge);
+  border-radius:var(--ui-radius-lg);
+  box-shadow:inset 0 0 0 2px #fff5,var(--ui-shadow);
+}
+.ui-frame--wood{
+  color:var(--ui-parchment);
+  background:linear-gradient(180deg,var(--ui-wood-light),var(--ui-wood-deep));
+  border:2px solid #a7834b;
+  box-shadow:inset 0 1px 0 #f6d99555,var(--ui-shadow);
+}
+/* Houten kopbalk met ruimte voor een embleem links en code-tekst. */
+.ui-header-plank{
+  display:flex;align-items:center;gap:12px;min-height:56px;
+  padding:8px 14px;color:var(--ui-parchment);
+  background:linear-gradient(180deg,#76512f 0%,#4b321e 55%,#2b1d12 100%);
+  border:2px solid #b18b50;border-radius:12px;
+  box-shadow:inset 0 1px 0 #fff4,0 3px 8px #0004;
+}
+.ui-header-plank__emblem{width:42px;height:42px;flex:none;object-fit:contain}
+.ui-header-plank__title{font:700 20px/1.1 Alegreya,Georgia,serif;color:#f4d38b}
+/* Compacte tabstrook en drie duidelijke toestanden. */
+.ui-tabbar{display:flex;gap:6px;align-items:stretch;overflow-x:auto;scrollbar-width:none;padding:3px 1px}
+.ui-tabbar::-webkit-scrollbar{display:none}
+.ui-tab{
+  flex:1 0 auto;min-height:42px;padding:7px 13px;
+  border:1px solid #8a6a3a;border-radius:10px;
+  color:var(--ui-parchment);background:linear-gradient(#49321f,#2b1d12);
+  font:700 14px/1.15 "Alegreya Sans",sans-serif;white-space:nowrap;
+}
+.ui-tab[aria-selected="true"]{
+  color:var(--ui-ink);border-color:var(--ui-gold-light);
+  background:linear-gradient(#ffe8ad,#dba342);
+  box-shadow:0 0 0 1px #fff5,inset 0 1px 0 #fff9;
+}
+.ui-tab:disabled,.ui-tab[aria-disabled="true"]{opacity:.48;filter:saturate(.55)}
+/* Kaarten: neutraal, koopbaar/geselecteerd goud, vergrendeld gedempt. */
+.ui-card{
+  padding:12px;border:1px solid #c9b48a;border-radius:12px;
+  background:linear-gradient(145deg,#fff8e9,#f2e4c4);
+  box-shadow:0 2px 5px #34231318;
+}
+.ui-card--available,.ui-card[aria-current="true"]{
+  border:2px solid var(--ui-gold);padding:11px;
+  box-shadow:0 0 0 1px #f2c46a55,inset 0 0 18px #f2c46a20;
+}
+.ui-card--locked,.ui-card[aria-disabled="true"]{filter:saturate(.55);opacity:.68}
+.ui-ribbon{
+  display:flex;align-items:center;gap:8px;min-height:38px;padding:7px 12px;
+  color:#fff0c8;background:linear-gradient(90deg,#654322,#3b2818);
+  border:1px solid #b18b50;border-radius:8px;
+  font:700 15px/1.15 Alegreya,Georgia,serif;
+}
+.ui-ribbon--gold{color:#3a2815;background:linear-gradient(90deg,#f6d27b,#d99a32);border-color:#9c6a22}
+.ui-button{
+  min-height:42px;padding:8px 14px;border:1px solid #8a6a3a;border-radius:10px;
+  color:#fff5df;background:linear-gradient(#52723b,#304b25);
+  font:700 14px/1.1 "Alegreya Sans",sans-serif;
+  box-shadow:inset 0 1px 0 #fff4,0 2px 4px #0002;
+}
+.ui-button--selected{color:var(--ui-ink);background:linear-gradient(#ffe5a0,#d99a32);border-color:#9c6a22}
+.ui-button:disabled,.ui-button--locked{color:#7a6a50;background:#d9c8a4;border-color:#c1ae84;box-shadow:none}
+.ui-progress{height:8px;overflow:hidden;border-radius:99px;background:#d8c49b;box-shadow:inset 0 1px 2px #0002}
+.ui-progress>i{display:block;width:var(--progress,0%);height:100%;border-radius:inherit;background:linear-gradient(90deg,#8c68b4,#b98ae0)}
+.ui-progress--gold>i{background:linear-gradient(90deg,#c98925,#f2c46a)}
+/* Grondstoficonen: vaste maat en contrast; iconen zelf blijven bestaande ART-data. */
+.ui-resource-icon{display:inline-grid;place-items:center;width:32px;height:32px;flex:none}
+.ui-resource-icon img,.ui-resource-icon svg{display:block;width:100%;height:100%;object-fit:contain}
+.ui-resource-icon--small{width:24px;height:24px}
+.ui-resource-icon--large{width:44px;height:44px}
+.ui-resource-value{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.ui-muted{color:var(--ui-muted)}
+@media(max-width:520px){
+  .ui-header-plank{min-height:48px;padding:6px 10px}
+  .ui-header-plank__emblem{width:36px;height:36px}
+  .ui-header-plank__title{font-size:18px}
+  .ui-tab{min-height:40px;padding:7px 11px;font-size:13px}
+  .ui-card{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){.ui-card,.ui-button{scroll-behavior:auto}}
