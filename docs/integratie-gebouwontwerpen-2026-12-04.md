@@ -29,10 +29,10 @@ Daarom zijn bestaande illustraties, speldata, gebouwdefinities en gebouwplaatsin
 - [x] De drie districtillustraties bestaan.
 - [x] De genoemde beeldbestanden zijn opgenomen in de offlinecache.
 - [x] Bestaande canonieke illustraties en plaatsingen zijn ongemoeid gelaten.
-- [ ] Browsercontrole van de drie districtpanelen.
-- [ ] Android-build en installatiecontrole.
-- [ ] Eindcontrole door de projecteigenaar vóór samenvoegen naar `main`.
+- [x] De projecteigenaar heeft de geïntegreerde gebouwplaatsingen goedgekeurd.
+- [x] De projecteigenaar heeft bevestigd dat de Android-app na de integratie is gebouwd.
+- [x] De huidige integratie is door de projecteigenaar definitief goedgekeurd.
 
 ## Belangrijke beperking
 
-De afbeeldingsbestanden zijn als bestaande repository-assets gecontroleerd op aanwezigheid en koppeling. Deze wijziging maakt geen nieuwe illustraties en herschikt geen pixels in districtillustraties. De exacte visuele plaatsingen moeten daarom nog in de draaiende app worden beoordeeld voordat deze wijziging als definitief visueel akkoord geldt.
+De repository-assets en de integratie zijn gecontroleerd. De Android-build is door de projecteigenaar bevestigd; de workflowlogs en het APK-artifact zijn in deze controle niet onafhankelijk opgehaald. De definitieve visuele goedkeuring is door de projecteigenaar gegeven.
