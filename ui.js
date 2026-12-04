@@ -79,24 +79,64 @@ function gebouwSvg(b, fase) {
 
 // ---------- weergave ----------
 const schatOud = {};
+// Grondstoffenbalk (8 vakjes) en -overzicht, naar de ontwerpen van Jesse (4 dec 2026).
+const GR = { gewoon: ['hout', 'bladeren', 'lianen', 'voedsel', 'steen', 'gereedschap', 'kristal', 'energie'], zeldzaam: ['nevelparel', 'kroonhars', 'wortelgloed'],
+  verwerkt: ['plank', 'gepolijst', 'remedie', 'instrument', 'onderdeel', 'mechanisme'] };
+const GR_BEELD = new Set([...GR.gewoon, ...GR.zeldzaam, 'plank', 'gepolijst', 'remedie']);
+const grIco = k => GR_BEELD.has(k) ? `<img src="grondstof/${k}.png" alt="" draggable="false">` : ico(k);
+const grDicht = k => (!!RES[k].zeldzaam && !S.open.includes(RES[k].zeldzaam) && S.r[k] <= 0) || (!!RES[k].product && S.r[k] <= 0 && !E.BK.some(b => B[b].p?.[k] && S.n[b]));
+const SVG_TANDWIEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.3 2h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.7L2 13.7v-3.4l2.6-.5.7-1.7-1.5-2.2 2.4-2.4 2.2 1.5 1.7-.7zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/></svg>';
+const SVG_KIST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 7l9-4 9 4v10l-9 4-9-4zm2 1.4v7.3l6 2.7v-7.3zm14 0l-6 2.7v7.3l6-2.7zM12 5.2L6.4 7.6 12 10l5.6-2.4z"/></svg>';
+let grOpen = false;
+function grOverzichtBouw() {
+  const kaart = k => `<button class="gk" data-res="${k}" aria-label="${RES[k].naam}"><span>${grIco(k)}<i>${RES[k].naam}</i><b data-gv="${k}"></b></span></button>`;
+  const kop = (titel, badge, cls = '') => `<div class="gsec-kop"><span class="gsb"><span>${badge}</span></span><span class="gpl"><span class="gpl-i">${titel}</span></span></div>`;
+  const alle = [...GR.gewoon, ...GR.zeldzaam, ...GR.verwerkt];
+  $('#grover').innerHTML = `<div class="gro" tabindex="-1">
+    <div class="grb-kop"><span class="gpl"><span class="gpl-i"><img class="gemb" src="grondstof/embleem.png" alt=""><h1>Lomari: Idle Village</h1></span></span>
+      <span class="gro-r"><span class="gpl nv"><span class="gpl-i"><img src="grondstof/nova.png" alt=""><span>Nova <b data-gnova></b></span></span></span><button class="gro-x" id="grDicht" aria-label="Overzicht sluiten"><span>×</span></button></span></div>
+    <div class="gro-titel"><span class="gpl"><span class="gpl-i">Grondstoffen Overzicht</span></span></div>
+    <p class="gro-sub" data-gnt></p>
+    <section class="gsec">${kop('Gewone grondstoffen', '<img src="grondstof/bladeren.png" alt="">')}<div class="gpan"><div class="ggrid">${GR.gewoon.map(kaart).join('')}</div></div></section>
+    <div class="gduo">
+      <section class="gsec zz">${kop('Zeldzame grondstoffen', '<img src="grondstof/kristal.png" alt="">')}<div class="gpan"><div class="ggrid d3">${GR.zeldzaam.map(kaart).join('')}</div></div></section>
+      <section class="gsec vw">${kop('Verwerkte materialen en producten', SVG_TANDWIEL)}<div class="gpan"><div class="ggrid d3">${GR.verwerkt.map(kaart).join('')}</div></div></section>
+    </div>
+    <section class="gsec">${kop('Productie per seconde', SVG_TANDWIEL)}<div class="gpan"><div class="gprod">${alle.map(k => `<div class="gp" data-gpr="${k}">${grIco(k)}<span>${RES[k].naam}</span><b data-gp="${k}"></b></div>`).join('')}</div></div></section>
+    <section class="gsec">${kop('Opslag', SVG_KIST)}<div class="gpan"><div class="gops">${alle.map(k => `<div class="go" data-gor="${k}">${grIco(k)}<span>${RES[k].naam}</span><span class="gbalk"><i data-gb="${k}"></i></span><small data-gs="${k}"></small></div>`).join('')}</div></div></section>
+  </div>`;
+}
+function grOverzicht(aan) {
+  grOpen = aan; const o = $('#grover');
+  if (aan && !o.children.length) grOverzichtBouw();
+  o.hidden = !aan; document.body.classList.toggle('gr-open', aan); $('#grOpen').setAttribute('aria-expanded', aan);
+  if (aan) { balk(); $('.gro').focus(); } else $('#grOpen').focus();
+}
 function balk() {
   const m = E.mods(S), R = E.rates(S, m);
-  if (!$('#res').children.length) $('#res').innerHTML = E.RK.map(k => `<button class="rs" data-res="${k}" aria-label="${RES[k].naam}: waar komt het vandaan?"><span class="rn">${ico(k)}${RES[k].naam}</span>
-      <b></b><small></small><em></em><span class="vul"><i></i></span><span class="tijd"></span></button>`).join('');
+  if (!$('#res').children.length) $('#res').innerHTML = GR.gewoon.map(k => `<button class="gt" data-res="${k}" aria-label="${RES[k].naam}: waar komt het vandaan?"><span>${grIco(k)}<b></b></span></button>`).join('');
+  let schatNieuw = false;
   for (const k of E.RK) {
-    const el = $(`[data-res="${k}"]`), c = E.cap(S, k, R), net = R.prod[k] - R.use[k];
-    el.hidden = (!!RES[k].zeldzaam && !S.open.includes(RES[k].zeldzaam) && S.r[k] <= 0) || (!!RES[k].product && S.r[k] <= 0 && !E.BK.some(b => B[b].p?.[k] && S.n[b]));
-    el.classList.toggle('vol', S.r[k] >= c * .999); el.classList.toggle('bijna', S.r[k] >= c * .9);
-    el.querySelector('.vul i').style.width = Math.min(100, S.r[k] / c * 100) + '%';
-    el.querySelector('.tijd').textContent = volTekst(S.r[k], c, net);
-    if (RES[k].zeldzaam) { el.classList.add('schat'); const h = Math.floor(S.r[k]); if (schatOud[k] !== undefined && h > schatOud[k]) { el.classList.toggle('glans', false); void el.offsetWidth; el.classList.toggle('glans', true); klank('schatIn'); } schatOud[k] = h; }
-    el.querySelector('b').textContent = fmt(S.r[k]); el.querySelector('small').textContent = '/ ' + (innerWidth < 600 && c >= 1000 ? (c >= 1e6 ? fmt(c) : (c / 1000).toFixed(1).replace('.', ',') + 'K') : fmt(c));
-    const em = el.querySelector('em'); em.textContent = `${net >= 0 ? '+' : ''}${fmtR(net)}/s`; em.className = net < 0 ? 'neg' : '';
+    const c = E.cap(S, k, R), net = R.prod[k] - R.use[k], vol = S.r[k] >= c * .999, bijna = S.r[k] >= c * .9;
+    if (RES[k].zeldzaam) { const h = Math.floor(S.r[k]); if (schatOud[k] !== undefined && h > schatOud[k]) schatNieuw = true; schatOud[k] = h; }
+    const el = $(`#res [data-res="${k}"]`);
+    if (el) { el.classList.toggle('vol', vol); el.querySelector('b').textContent = fmt(S.r[k]); el.title = `${RES[k].naam}: ${fmt(S.r[k])} / ${fmt(c)} · ${net >= 0 ? '+' : ''}${fmtR(net)}/s`; }
+    if (!grOpen) continue;
+    const dicht = grDicht(k), o = $('#grover');
+    const kd = o.querySelector(`.gk[data-res="${k}"]`); kd.classList.toggle('dicht', dicht); kd.classList.toggle('vol', vol); o.querySelector(`[data-gv="${k}"]`).textContent = fmt(S.r[k]);
+    o.querySelector(`[data-gpr="${k}"]`).classList.toggle('dicht', dicht);
+    const p = o.querySelector(`[data-gp="${k}"]`); p.textContent = `${net >= 0 ? '+' : ''}${fmtR(net)}/s`; p.classList.toggle('neg', net < 0);
+    const r = o.querySelector(`[data-gor="${k}"]`); r.classList.toggle('dicht', dicht); r.classList.toggle('vol', vol); r.classList.toggle('bijna', bijna && !vol);
+    o.querySelector(`[data-gb="${k}"]`).style.width = Math.min(100, S.r[k] / c * 100) + '%';
+    o.querySelector(`[data-gs="${k}"]`).textContent = `${fmt(S.r[k])} / ${fmt(c)}`;
   }
+  if (schatNieuw) { const p = $('#grOpen'); p.classList.remove('glans'); void p.offsetWidth; p.classList.add('glans'); klank('schatIn'); }
+  const t = novaTijd(), nt = t.sec !== null ? `volgende Nova over ${kort(t.sec)}` : '';
+  $('#nova').textContent = fmt(S.nova || 0); $('#novaPl').title = [S.nova ? `+${Math.round(S.nova * BAL.novaPct * 100)}% productie` : '', nt].filter(Boolean).join(' · ');
+  if (grOpen) { $('#grover [data-gnova]').textContent = fmt(S.nova || 0); $('#grover [data-gnt]').textContent = [S.nova ? `Nova geeft +${Math.round(S.nova * BAL.novaPct * 100)}% productie` : '', nt].filter(Boolean).join(' · '); }
   const st = `${fmt(R.bed)} bewoners voor ${fmt(R.job)} werkplekken · bemanning ${Math.round(R.staff * 100)}%`;
   $('#bew').textContent = st;
   $('#hon').hidden = !R.honger;
-  { const t = novaTijd(); $('#nova').textContent = (innerWidth < 600 ? [S.nova ? `${S.nova} Nova` : '', t.sec !== null ? `+1 over ${kort(t.sec)}` : ''] : [S.nova ? `${S.nova} Nova · +${Math.round(S.nova * BAL.novaPct * 100)}%` : '', t.sec !== null ? `volgende Nova ${kort(t.sec)}` : '']).filter(Boolean).join(' · '); }
 }
 
 function gebiedKnoppen() {
@@ -694,7 +734,9 @@ function uitleg(k) {
   dialoog(RES[k].naam, h, 'Sluiten'); $('#dt').insertAdjacentHTML('afterbegin', ico(k));
 }
 $('#res').onclick = e => { const b = e.target.closest('[data-res]'); if (b) uitleg(b.dataset.res); };
-$('#db').onclick = e => { const b = e.target.closest('[data-ga]'); if (b) { $('#dlg').classList.remove('open'); naarDistrict(b.dataset.ga); } };
+$('#grOpen').onclick = () => grOverzicht(true);
+$('#grover').onclick = e => { if (e.target.id === 'grover' || e.target.closest('#grDicht')) return grOverzicht(false); const b = e.target.closest('[data-res]'); if (b) uitleg(b.dataset.res); };
+$('#db').onclick = e => { const b = e.target.closest('[data-ga]'); if (b) { $('#dlg').classList.remove('open'); if (grOpen) grOverzicht(false); naarDistrict(b.dataset.ga); } };
 
 // ---------- lade ----------
 let ladeOpen = false;
@@ -750,7 +792,7 @@ $('#zoomk').onclick = e => { const b = e.target.closest('[data-zoom]'); if (b) z
 addEventListener('resize', () => { if (zoom > 1) zetZoom(1); });
 addEventListener('resize', maten); new ResizeObserver(maten).observe(document.querySelector('.top'));
 $('#dicht').onclick = () => lade(false);
-addEventListener('keydown', e => { if (e.key === 'Escape' && ladeOpen && !$('#dlg').classList.contains('open')) lade(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && grOpen && !$('#dlg').classList.contains('open')) return grOverzicht(false); if (e.key === 'Escape' && ladeOpen && !$('#dlg').classList.contains('open')) lade(false); });
 function naarDistrict(d) {
   sel = d; tab = 'dorp'; render(); lade(true);
   const w = $('#plaatwrap'), v = D.DISTRICTS[d]?.vak;
