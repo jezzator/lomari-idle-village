@@ -366,6 +366,17 @@ window.DATA = (() => {
     { id: 'holen',    cat: 'B', naam: 'Gevulde holen',          tekst: 'Bij honger zakt de productie naar 75% in plaats van 50%', k: { hout: 8000, bladeren: 5000 }, eis: { b: ['voorraad', 25] }, fx: [{ t: 'hongerF', x: .75 }] },
     { id: 'slaaplied',cat: 'E', naam: 'Sora\'s slaaplied',      tekst: 'Zolang Sora in Moloro staat: plafond van Helpende handen ×1,3', k: { hout: 80000, bladeren: 60000, lianen: 10000 }, eis: { u: ['handen'], heeft: 'sora' }, fx: [{ t: 'helpMax', x: 1.3, als: ['sora', 'Moloro'] }] },
     { id: 'kruidtuin',cat: 'A', naam: 'Liri\'s kruidentuin',    tekst: 'Zolang Liri in Moloro staat: voedsel ×1,5 en onderhoud −15%', k: { hout: 30000, bladeren: 25000 }, eis: { b: ['bessen', 30], heeft: 'liri' }, fx: [{ t: 'prod', res: 'voedsel', x: 1.5, als: ['liri', 'Moloro'] }, { t: 'onderhoud', x: .85, als: ['liri', 'Moloro'] }] },
+    // Ketens (v98): planken, remedies, gepolijste steen, onderdelen en mechanismen. Vult de stapel sneller, de stapel zelf blijft even groot.
+    { id: 'schaafij', cat: 'A', naam: 'Schaafijzers',           tekst: 'Planken ×1,5',            k: { hout: 8000, lianen: 1000 }, eis: { b: ['schaaf', 10] }, fx: [{ t: 'prod', res: 'plank', x: 1.5 }] },
+    { id: 'droogrek', cat: 'A', naam: 'Droogrekken',            tekst: 'Remedies ×1,5',           k: { hout: 4000, bladeren: 3000 }, eis: { b: ['kruidhut', 10] }, fx: [{ t: 'prod', res: 'remedie', x: 1.5 }] },
+    { id: 'polijstz', cat: 'A', naam: 'Polijstzand',            tekst: 'Gepolijste steen ×1,5',   k: { hout: 15000, steen: 4000 }, eis: { b: ['houwerij', 10] }, fx: [{ t: 'prod', res: 'gepolijst', x: 1.5 }] },
+    { id: 'smeedmal', cat: 'A', naam: 'Smeedmallen',            tekst: 'Onderdelen ×1,5',         k: { hout: 40000, steen: 10000, gereedschap: 1000 }, eis: { b: ['smeed', 10] }, fx: [{ t: 'prod', res: 'onderdeel', x: 1.5 }] },
+    { id: 'fijnrad',  cat: 'A', naam: 'Fijne raderen',          tekst: 'Mechanismen ×1,5',        k: { hout: 80000, steen: 20000, gereedschap: 3000 }, eis: { b: ['rader', 10] }, fx: [{ t: 'prod', res: 'mechanisme', x: 1.5 }] },
+    { id: 'schaaftak',cat: 'A', naam: 'Schaafbanken van Takelom', tekst: 'Planken ×2',            k: { hout: 120000, lianen: 15000 }, eis: { u: ['schaafij'], b: ['schaaf', 50] }, fx: [{ t: 'prod', res: 'plank', x: 2 }] },
+    { id: 'kruidken', cat: 'A', naam: 'Kruidenkennis van Moloro', tekst: 'Remedies ×2',           k: { hout: 60000, bladeren: 50000 }, eis: { u: ['droogrek'], b: ['kruidhut', 50] }, fx: [{ t: 'prod', res: 'remedie', x: 2 }] },
+    { id: 'slijpsdor',cat: 'A', naam: 'Slijpstenen van Dorukha', tekst: 'Gepolijste steen ×2',    k: { hout: 200000, steen: 60000 }, eis: { u: ['polijstz'], b: ['houwerij', 50] }, fx: [{ t: 'prod', res: 'gepolijst', x: 2 }] },
+    { id: 'gietvorm', cat: 'A', naam: 'Gietvormen van Frikto',  tekst: 'Onderdelen ×2',           k: { hout: 500000, steen: 150000, gereedschap: 15000 }, eis: { u: ['smeedmal'], b: ['smeed', 50] }, fx: [{ t: 'prod', res: 'onderdeel', x: 2 }] },
+    { id: 'uurwerk',  cat: 'A', naam: 'Uurwerkmakers',          tekst: 'Mechanismen ×2',          k: { hout: 1e6, steen: 3e5, gereedschap: 4e4 }, eis: { u: ['fijnrad'], b: ['rader', 50] }, fx: [{ t: 'prod', res: 'mechanisme', x: 2 }] },
   ];
   const ROMEIN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
 
@@ -461,6 +472,10 @@ window.DATA = (() => {
     { id: 'gm2', tak: 'Gemeenschap', extra: true, naam: 'Dorpsraad',       tekst: 'Elke dag een vierde dagdoel', k: 40, eis: 'gm1', fx: [{ t: 'doelPlus', plus: 1 }] },
     { id: 'gm3', tak: 'Gemeenschap', extra: true, naam: 'Gidsen',          tekst: 'Nog een Lomari tegelijk op tocht', k: 60, eis: 't1', fx: [{ t: 'tocht', plus: 1 }] },
     { id: 'gm4', tak: 'Gemeenschap', extra: true, naam: 'Samen bouwen',    tekst: 'Upgrades naar een hogere fase 20% goedkoper', k: 100, eis: 'gm2', fx: [{ t: 'faseKost', x: .8 }] },
+    { id: 'am1', tak: 'Ambacht', extra: true, naam: 'Oude werkbanken', tekst: 'Start elke ronde met 200 planken en 100 gepolijste steen', k: 15, fx: [{ t: 'start', r: { plank: 200, gepolijst: 100 } }] },
+    { id: 'am2', tak: 'Ambacht', extra: true, naam: 'Erfgoed van de ketens', tekst: 'Planken en gepolijste steen ×1,5', k: 30, eis: 'am1', fx: [{ t: 'prod', res: 'plank', x: 1.5 }, { t: 'prod', res: 'gepolijst', x: 1.5 }] },
+    { id: 'am3', tak: 'Ambacht', extra: true, naam: 'Meesterketens',  tekst: 'Remedies, onderdelen en mechanismen ×1,5', k: 50, eis: 'am2', fx: [{ t: 'prod', res: 'remedie', x: 1.5 }, { t: 'prod', res: 'onderdeel', x: 1.5 }, { t: 'prod', res: 'mechanisme', x: 1.5 }] },
+    { id: 'am4', tak: 'Ambacht', extra: true, naam: 'Doorgegeven kennis', tekst: 'Alle bouwprijzen −10%', k: 80, eis: 'am3', fx: [{ t: 'kost', x: .9 }] },
   ];
 
   return { PRODUCT, plankF, onderdeelF, gepolijstF, mechanismeF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
