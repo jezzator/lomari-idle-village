@@ -43,7 +43,7 @@ window.DATA = (() => {
     hergroeiEnergie: 100000,     // Hergroei beschikbaar na zoveel energie (moment dat Veyra verschijnt)
     verzamelSec: .1,            // één tik = 0,1 s productie hout + bladeren (minimaal tikMin van elk): vooral in het begin een duwtje
     tikDemp: 40,                // deel per tik = verzamelSec / (1 + gebouwen / tikDemp): begin een duwtje, later getemperd
-    mandX: .5,                  // een mand levert een halve tik op
+    mandX: 6,                   // een mand levert zes tikken op (v96; was een halve tik)
     tikMin: 3,
     magieMax: 12,
     brugVol: 50, brugNa: .5,    // Touwbruggen: de eerste brugVol tellen volledig mee, elke brug daarna voor brugNa
