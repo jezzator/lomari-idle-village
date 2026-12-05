@@ -528,6 +528,105 @@ body.gr-open{overflow:hidden}
  .lade[data-tab=upgrades] #ladetitel{font-size:23px;padding:5px 30px}
  .upsub{font-size:12.5px;padding:3px 18px}
 }
+
+/* ---- Gebieden → Takelom → gebouw (ontwerp Jesse, 5 dec 2026) ---- */
+.lade[data-tab=gebieden] .ladekop{display:none}
+.lade[data-tab=gebieden]{background:#2f1703;border:3px solid #e0a23a;box-shadow:inset 0 0 0 2px #7a4a12,-8px 0 30px #000a}
+.lade[data-tab=gebieden] #paneel{padding:8px 8px 14px}
+@media(max-width:899px){.lade[data-tab=gebieden]{height:calc(100svh - var(--kop) - var(--bar) + 6px)}}
+.gbd{color:#f6e3b0}
+.gtitel{position:relative;display:flex;justify-content:center;align-items:center;margin:0 0 4px}
+.gtitel>img{width:74%;max-width:330px;display:block}
+.gsluit{position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer}
+.gsluit img{width:100%;height:100%;object-fit:contain;display:block;border-radius:50%}
+.gkopje{display:flex;align-items:center;gap:0;margin:8px 0 2px;font-size:0}
+.gkopje img{height:30px;display:block;flex:none}
+.gkopje::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,#d79a33,#d79a3300);margin-left:-2px}
+.grij{display:grid;gap:4px;margin-bottom:4px}
+.grij.r1{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grij.r2{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 3.5%}
+.grij.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gkrt{position:relative;padding:0;border:0;background:none;cursor:pointer;display:block;-webkit-tap-highlight-color:transparent;transition:transform .08s}
+.gkrt img{width:100%;display:block;border-radius:8px}
+.gkrt:active:not(:disabled){transform:scale(.96)}
+.gkrt.dicht img{filter:grayscale(.75) brightness(.55)}
+.gkrt:disabled{cursor:default}
+.gslot{position:absolute;left:8%;right:8%;bottom:12%;padding:3px 4px;border-radius:999px;background:#1c0f05d9;border:1px solid #d79a33;color:#f6e3b0;font:700 11px/1.15 "Alegreya Sans",sans-serif;text-align:center}
+.glom{position:absolute;left:7%;right:7%;bottom:9%;padding:2px 4px;border-radius:999px;background:#2f1703cc;color:#ffe9a8;font:600 10px/1.15 "Alegreya Sans",sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* districtkop en perkament */
+.tkop{position:relative;margin:-2px -2px 0}
+.tkop>img{width:100%;display:block;border-radius:10px 10px 0 0}
+.tsluit{position:absolute;right:1%;top:12%;width:10%;aspect-ratio:1;border:0;padding:0;background:none;cursor:pointer;border-radius:50%}
+.tterug{position:absolute;left:2%;top:4%;padding:3px 9px;border-radius:999px;border:1px solid #e0a23a;background:#2f1703d9;color:#ffe9a8;font:700 12px "Alegreya Sans",sans-serif;cursor:pointer}
+.tlijf{background:linear-gradient(#fdf0c8,#f7dea0);color:#3a2410;border:3px solid #e0a23a;border-top:0;border-radius:0 0 12px 12px;padding:10px 8px 12px;box-shadow:inset 0 0 0 2px #fff4d0}
+.tdb img{width:100%;display:block;border-radius:12px;border:3px solid #e0a23a;box-shadow:0 2px 6px #0005}
+.tinfo{display:flex;flex-wrap:wrap;gap:4px 10px;margin:8px 2px;font-size:13px}
+.tinfo .ri,.tinfo svg{width:15px;height:15px;vertical-align:-3px}
+.tlint{margin:12px 0 6px -8px}
+.tlint span{display:inline-block;padding:4px 26px 5px 14px;background:linear-gradient(#6a4220,#3e230e);color:#fff4d8;font:700 17px Alegreya,Georgia,serif;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);border-radius:6px 0 0 6px}
+.tgeb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tgk{position:relative;display:flex;flex-direction:column;padding:0;border:3px solid #e0a23a;border-radius:12px;background:#fff6dc;cursor:pointer;overflow:hidden;text-align:left;color:#3a2410;box-shadow:0 2px 5px #0003}
+.tgk:last-child:nth-child(odd){grid-column:1/-1}
+.tgk:last-child:nth-child(odd) img{aspect-ratio:2.2}
+.tgk img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.tgn{position:absolute;left:6px;top:6px;padding:2px 10px;border-radius:8px;background:linear-gradient(#6a4220,#3e230e);color:#fff4d8;font:700 14px Alegreya,Georgia,serif;border:1px solid #e0a23a}
+.tgc{position:absolute;right:6px;top:6px;padding:1px 8px;border-radius:999px;background:#3e230e;color:#fff4d8;font:700 13px "Alegreya Sans",sans-serif;border:1px solid #e0a23a}
+.tgt{display:flex;flex-direction:column;padding:5px 8px 7px;font-size:12.5px;line-height:1.25}
+.tgt b{color:#6a2fb8}.tgt small{font-size:12px}
+.tst{font-style:normal;font-weight:700;font-size:11.5px;margin-top:3px;padding:1px 7px;border-radius:999px;align-self:flex-start}
+.tst.bouwt{background:#e9dcff;color:#5a2aa0}.tst.klaar{background:#d6f0c2;color:#245a12}
+/* gebouwscherm */
+.gtop{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;align-items:start}
+.gfoto{position:relative;padding-top:18px}
+.gfoto img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:12px;border:3px solid #e0a23a;box-shadow:0 2px 6px #0005}
+.gnaam{position:absolute;left:4%;right:10%;top:0;z-index:1;padding:3px 8px;text-align:center;border-radius:10px;background:linear-gradient(#6a4220,#3e230e);border:2px solid #e0a23a;color:#fff4d8;font:700 18px/1.1 Alegreya,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ginfo{background:#fff6dc;border:1px solid #ecd28f;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.gfase{color:#6a2fb8;font:700 15px/1.15 Alegreya,Georgia,serif;text-align:center}
+.gwaarde{display:flex;gap:5px;align-items:flex-start}.gwaarde>span:last-child{display:flex;flex-direction:column}
+.gwaarde b{font-size:16px;line-height:1.15;word-break:break-word}
+.tw{color:#d98b16;font-size:18px;line-height:1}
+.gper{background:#dff3c6;border:1px solid #9ccc6e;border-radius:9px;text-align:center;padding:3px;font-size:12.5px;line-height:1.2;font-weight:600}
+.gketen{display:flex;justify-content:center;align-items:center;gap:6px;font-weight:700}.gketen .ri,.gketen svg{width:22px;height:22px}
+.grg{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.grg small{color:#6b5536}.grg .ri,.grg svg{width:18px;height:18px}
+.gblok{background:#fff6dcb3;border:1px solid #ecd28f;border-radius:12px;padding:0 8px 8px;margin-top:10px}
+.gblok .tlint{margin:0 0 6px -8px;transform:translateY(-8px)}
+.gbouw{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px 8px;align-items:center}
+.gmini{width:52px;height:52px;border-radius:9px;border:2px solid #e0a23a;object-fit:cover;display:block}
+.gpijl{font-weight:700;font-size:16px}
+.gbt{display:flex;flex-direction:column;font-size:13px}.gbt b{font-size:15px}
+.gknop{grid-column:1/-1;background:linear-gradient(#3fa53a,#1f6e1d);color:#fff;border:2px solid #155214;border-radius:12px;font-weight:700;min-height:42px}
+.gbar{margin-top:8px}.gbar i{background:linear-gradient(90deg,#8a3cf0,#b06cff)}
+.gzicht{width:100%;margin-top:8px;border:1px solid #b9d39a;border-radius:999px;background:#e3efcf;padding:6px;font-weight:700;color:#3a2410;cursor:pointer}
+.gzicht:disabled{opacity:.6;cursor:default}
+.gup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px;align-items:start}
+.gvan{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto;gap:3px 4px;align-items:center;justify-items:center;text-align:center;color:#6a2fb8;font-weight:700;font-size:12.5px;line-height:1.15;padding-top:6px}
+.gvan .gmini{width:100%;height:auto;aspect-ratio:1;max-width:64px}
+.gvan>span:nth-of-type(1){grid-column:1;grid-row:2}.gvan>span:nth-of-type(2){grid-column:3;grid-row:2}
+.gvan .gpijl2{grid-column:2;grid-row:1;color:#f2b51c;font-size:26px;text-shadow:0 1px 0 #8a5a10}
+.gvan>img:first-of-type{grid-column:1;grid-row:1}.gvan>img:last-of-type{grid-column:3;grid-row:1}
+.gnaar{display:flex;flex-direction:column;gap:3px;font-size:13px;align-items:stretch}
+.glint{background:linear-gradient(#7a3fd0,#4a1f8a);color:#fff;font:700 14px/1.15 Alegreya,Georgia,serif;text-align:center;padding:5px 10px;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%)}
+.gkr{display:flex;align-items:center;gap:5px;border-bottom:1px solid #ecd28f;padding:2px 0}.gkr .ri,.gkr svg{width:17px;height:17px}
+.gkr.kc.mis{color:#a3301e}
+.gnaar .akw{align-self:center;margin-top:2px}.gnaar .ak{width:96px}
+.gvg b{display:block;font-size:13.5px}
+.gchips{display:flex;flex-wrap:wrap;gap:6px}
+.gchip{border:1px solid #d9c48f;border-radius:999px;background:#f4ead0;color:#8a7350;padding:4px 10px;font:600 13px "Alegreya Sans",sans-serif;cursor:pointer}
+.gchip.heb{background:#dff3c6;border-color:#9ccc6e;color:#245a12}.gchip.kan{background:#fff;color:#3a2410;border-color:#e0a23a}
+.gnb{font-size:12.5px;color:#6b5536;margin:0 0 6px}
+.grunen{display:flex;flex-direction:column;gap:4px}
+.grune{display:flex;gap:8px;align-items:center;text-align:left;border:1px solid #ecd28f;border-radius:10px;background:#fffaf0;padding:5px 8px;font-size:12.5px;line-height:1.25;color:#3a2410;cursor:pointer}
+.grune:disabled{cursor:default}.grune:disabled:not(.aan){opacity:.62}
+.grune.aan{background:#dff3c6;border-color:#9ccc6e}.grune em{font-style:normal;color:#245a12;font-weight:700}
+.gri{font-size:20px;flex:none}
+.grune .kc{margin-right:8px;white-space:nowrap}.grune .kc .ri,.grune .kc svg{width:14px;height:14px}
+.gkoop{margin-top:10px}
+.gkoop .kost{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin:0 0 4px}
+.gkooprij{display:flex;align-items:center;justify-content:center;gap:8px}
+.gkooprij .modi{flex-direction:column;margin:0;gap:3px}.gkooprij .modi button{min-height:30px;min-width:48px;font-size:12px}
+.gaantal{padding:4px 12px;border-radius:999px;background:linear-gradient(#5a3618,#2c1a0b);color:#fff4d8;font:700 17px "Alegreya Sans",sans-serif;border:2px solid #e0a23a}
+.gbs.flits .gaantal{animation:flits .5s}
+@media(max-width:380px){.gnaam{font-size:15px}.gup{grid-template-columns:1fr}.gtop{grid-template-columns:1fr 1fr}.ginfo{font-size:12px}}
 </style></head><body>
 <header class="top">
   <div class="grb">

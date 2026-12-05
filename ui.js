@@ -561,12 +561,82 @@ function weekHTML() {
   const w = E.weekDoel(S, dezeWeek()), st = E.doelStand(S, w), klaar = st >= w.n;
   return `<div class="kaart"><h2>Weekdoel</h2><p class="nb">Tot zondag · ${D.WEEK_NOVA} Nova</p><div class="doel${w.op ? ' heb' : ''}"><div><b>${D.WEEKDOEL[w.k].tekst(w.n)}</b><div class="bar"><i style="width:${st / w.n * 100}%"></i></div><small>${fmt(st)} / ${fmt(w.n)}</small></div>${w.op ? '<span class="nb">✓ Opgehaald</span>' : `<button class="knop klein" data-week="1"${klaar ? '' : ' disabled'}>Haal Nova</button>`}</div></div>`;
 }
-// Gebieden: overzicht van districten en ontdekte gebieden; tik = naar dat deel van het dorp.
+// Gebieden: het goedgekeurde scherm van Jesse (5 dec 2026). Kaarten, titel en kopjes zijn uitsneden uit dat ontwerp.
+// Testroute: Gebieden → Takelom → gebouw. Andere districten gaan nog naar de dorpsplaat.
+let gview = null;   // null = Gebieden, 'Takelom' = districtoverzicht, 'b:<id>' = gebouwscherm
+const GV_DISTRICT = 'Takelom', GV_GEBOUWEN = ['hakplek', 'zaag', 'kroon', 'stamrek', 'schaaf'];
+const GRIJ = [['Takelom', 'Rikilari', 'Lomavii', 'Voelari'], ['Dorukha', 'Moloro', 'Frikto']], GGEB = ['Valunari', 'Kroveli', 'Lomaruun'];
+const RUNE_ICO = { groei: '🌿', rust: '🌸', vlot: '💨', nacht: '🌙' };
 function paneelGebieden() {
-  const rij = (d, x, gebied) => { const open = S.open.includes(d), hier = open ? E.inDistrict(S, d).map(id => E.lomDef(id).naam) : [];
-    return `<button class="${open ? '' : 'dicht'}" data-ga="${d}" style="--dk:${DKLEUR[d]}" ${!open && gebied ? 'disabled' : ''}>${window.ART ? ART.embleem(d, DKLEUR[d]) : ''}<b>${d}</b><small>${open ? x.functie + (hier.length ? ' · ' + hier.join(', ') : '') : gebied ? 'Nog niet ontdekt' : 'Nog dicht'}</small></button>`; };
-  return `<h2 class="cat"><span>❦</span>Districten</h2><div class="gbl">${Object.entries(D.DISTRICTS).map(([d, x]) => rij(d, x, false)).join('')}</div>
-    <h2 class="cat"><span>✦</span>Gebieden</h2><div class="gbl">${Object.entries(D.GEBIEDEN).map(([d, x]) => rij(d, x, true)).join('')}</div>`;
+  if (gview?.startsWith('b:')) return gebouwScherm(gview.slice(2));
+  if (gview === GV_DISTRICT) return districtScherm(GV_DISTRICT);
+  const kaart = (d, gebied) => { const open = S.open.includes(d), hier = open ? E.inDistrict(S, d).map(id => E.lomDef(id).naam) : [];
+    return `<button class="gkrt${open ? '' : ' dicht'}" data-gview="${d}" ${!open && gebied ? 'disabled' : ''} aria-label="${d}${open ? '' : gebied ? ': nog niet ontdekt' : ': nog dicht'}">
+      <img src="gebied/kaart-${d.toLowerCase()}.jpg" alt="" draggable="false">${open ? '' : `<span class="gslot">${gebied ? 'Nog niet ontdekt' : 'Nog dicht'}</span>`}${hier.length ? `<span class="glom">${hier.join(', ')}</span>` : ''}</button>`; };
+  return `<div class="gbd"><div class="gtitel"><img src="gebied/titel-gebieden.jpg" alt="Gebieden"><button class="gsluit" data-gterug aria-label="Sluiten"><img src="gebied/sluit.jpg" alt=""></button></div>
+    <h2 class="gkopje"><img src="gebied/sec-districten.jpg" alt="Districten"></h2>
+    ${GRIJ.map((r, i) => `<div class="grij r${i + 1}">${r.map(d => kaart(d, false)).join('')}</div>`).join('')}
+    <h2 class="gkopje"><img src="gebied/sec-gebieden.jpg" alt="Gebieden"></h2>
+    <div class="grij r3">${GGEB.map(d => kaart(d, true)).join('')}</div></div>`;
+}
+const gvKop = d => `<div class="tkop"><img src="gebied/kop-${d.toLowerCase()}.jpg" alt="${d}: ${D.DISTRICTS[d].functie}">
+  <button class="tterug" data-gterug>‹ ${gview === d ? 'Gebieden' : d}</button><button class="tsluit" data-gterug aria-label="Terug naar ${gview === d ? 'Gebieden' : d}"></button></div>`;
+const rsT = (obj, x = 1) => Object.entries(obj).map(([k, v]) => `${fmtR(v * x)} ${RES[k].naam.toLowerCase()}`).join(' + ');
+function districtScherm(d) {
+  const m = E.mods(S), t = districtOpbrengst(d), r = Object.entries(t).filter(([, v]) => v > 0), hier = E.inDistrict(S, d);
+  let h = gvKop(d) + `<div class="tlijf"><div class="tdb"><img src="${ART.districtBeeld(d)}" alt="${d}: alle gebouwen samen" class="tikbaar" data-dbeeld="${d}"></div>`;
+  h += `<div class="tinfo">${r.length ? `<span><b>Maakt nu:</b> ${r.map(([k, v]) => `${ico(k)}${fmtR(v)} ${RES[k].naam.toLowerCase()}/s`).join(' · ')}</span>` : ''}${hier.length ? `<span>Lomari hier: ${hier.map(id => E.lomDef(id).naam).join(', ')}</span>` : ''}</div>`;
+  h += S.geb.filter(g => g.d === d).map(g => `<div class="gebk"><span>${GEBICO[g.id]}</span><div><b>${gebTekst(g)}</b><br><small>Nog <span data-gebover="${g.k}"></span></small></div><button class="knop klein" data-help="${g.k}">Help</button></div>`).join('');
+  h += `<div class="tlint"><span>Gebouwen</span></div><div class="tgeb">`;
+  for (const b of GV_GEBOUWEN) {
+    const y = B[b], n = S.n[b], f = S.fase[b], ps = E.perStuk(S, b, m), bz = S.bouw.find(x => x.b === b);
+    const regel = y.p ? (n ? `${rsT(ps, n)}/s` : `+${rsT(ps)}/s per bouw`) : y.o ? `Opslag ${Object.keys(y.o).map(k => `${fmt(E.cap(S, k))} ${RES[k].naam.toLowerCase()}`).join(' · ')}` : '';
+    const status = bz ? `<em class="tst bouwt">Fase ${f + 1} wordt gebouwd</em>` : y.p && f < BAL.faseMax && E.faseKlaar(S, b) && !E.bouwBezig(S, d) ? `<em class="tst klaar">Upgrade naar fase ${f + 1}</em>` : '';
+    h += `<button class="tgk" data-gview="b:${b}"><img src="${ART.beeldGroot(b)}" alt="" draggable="false"><span class="tgn">${y.naam}</span><span class="tgc">${n}×</span>
+      <span class="tgt"><b>${y.p ? `Fase ${f} van ${BAL.faseMax}: ${D.FASE_NAAM[f - 1]}` : 'Opslaggebouw'}</b><small>${regel}</small>${status}</span></button>`;
+  }
+  return h + '</div></div>';
+}
+function gebouwScherm(b) {
+  const y = B[b], d = y.d, m = E.mods(S), n = S.n[b], f = S.fase[b], ps = E.perStuk(S, b, m), fb = !!y.p;
+  let info = `<div class="gfase">${fb ? `Fase ${f} van ${BAL.faseMax}: ${D.FASE_NAAM[f - 1]}` : 'Opslaggebouw'}</div>`;
+  if (y.p) {
+    info += `<div class="gwaarde"><span class="tw">⚙</span><span>Productie<b>${rsT(ps, n)}/s</b></span></div><div class="gper">+${rsT(ps)}/s<br>per bouw</div>`;
+    if (y.c) info += `<div class="gketen">${Object.keys(y.c).map(ico).join('')}<span>→</span>${Object.keys(y.p).map(ico).join('')}</div>`;
+    if (y.w) info += `<div class="grg"><span>👷</span>Werkers <b>${y.w}</b><small>per bouw</small></div>`;
+    for (const k of new Set([...Object.keys(y.p), ...Object.keys(y.c || {})])) info += `<div class="grg">${ico(k)}<b>${fmt(S.r[k])}</b><small>/ ${fmt(E.cap(S, k))} ${RES[k].naam.toLowerCase()}</small></div>`;
+  } else if (y.o) {
+    const nu = Object.keys(y.o).map(k => [k, E.cap(S, k)]); S.n[b]++; const na = Object.keys(y.o).map(k => E.cap(S, k)); S.n[b]--;
+    info += `<div class="gwaarde"><span class="tw">⚙</span><span>Opslag<b>${nu.map(([k, c]) => `${fmt(c)} ${RES[k].naam.toLowerCase()}`).join(' · ')}</b></span></div><div class="gper">${nu.map(([k, c], i) => `+${fmt(na[i] - c)} ${RES[k].naam.toLowerCase()}`).join(' · ')}<br>per bouw</div>`;
+    for (const [k] of nu) info += `<div class="grg">${ico(k)}Voorraad <b>${fmt(S.r[k])}</b></div>`;
+  }
+  let h = gvKop(d) + `<div class="tlijf gbs${flits === b ? ' flits' : ''}${faseMoment === b ? ' groei' : ''}" data-gb="${b}"><div class="gtop"><div class="gfoto"><span class="gnaam">${y.naam}</span><img src="${ART.beeldGroot(b)}" alt="${y.naam}" class="tikbaar" data-gbeeld="${b}"></div><div class="ginfo">${info}</div></div>`;
+  // fasevoortgang
+  if (fb && f < BAL.faseMax) {
+    const dr = E.faseDrempel(S, b), bz = S.bouw.find(x => x.b === b), bezig = E.bouwBezig(S, d), mini = `<img class="gmini" src="${ART.beeld(b)}" alt="">`;
+    if (bz) h += `<section class="gblok"><div class="tlint"><span>Bouwvoortgang</span></div><div class="gbouw">${mini}<span class="gpijl">→ ${f + 1}</span>
+      <div class="gbt"><b>Fase ${f + 1} wordt gebouwd</b><span>🕓 Klaar over <span data-bouwover="${b}"></span></span></div><button class="knop gknop" data-bouwhelp="${b}">Help bouwen</button></div>
+      <div class="bar gbar"><i data-bouwbar="${b}"></i></div>${S.open.includes('Valunari') ? `<button class="gzicht" data-zicht="${b}">Nevelzicht: nu klaar · <span data-zichtk="${b}"></span> Nevelparels</button>` : ''}</section>`;
+    else if (E.faseKlaar(S, b) && !(bezig && n >= dr)) h += `<section class="gblok"><div class="tlint"><span>Fase upgrade</span></div><div class="gup">
+      <div class="gvan">${mini}<span>Fase ${f}<br>(${D.FASE_NAAM[f - 1]})</span><b class="gpijl2">➜</b>${mini}<span>Fase ${f + 1}<br>(${D.FASE_NAAM[f]})</span></div>
+      <div class="gnaar"><div class="glint">Upgrade naar fase ${f + 1}</div><div class="gkr">🕓 Bouwtijd: <b>${duur(E.bouwTijd(S, b))}</b></div>${Object.entries(E.faseKost(S, b)).map(([k, v]) => `<div class="gkr kc" data-r="${k}" data-v="${v}">${ico(k)}${fmt(v)} ${RES[k].naam.toLowerCase()}</div>`).join('')}
+      <div class="gkr">Productie ×2</div>${akKnop('upgraden', `data-fase="${b}"`, `Upgrade naar fase ${f + 1}`)}</div></div></section>`;
+    else h += `<section class="gblok"><div class="tlint"><span>Fasevoortgang</span></div><div class="gvg"><b>${bezig && n >= dr ? `Fase ${f + 1} kan na ${B[bezig.b].naam} (één tegelijk per district)` : `Naar fase ${f + 1} (${D.FASE_NAAM[f]}): ${n} / ${dr} gebouwd`}</b>
+      <div class="bar gbar"><i style="width:${Math.min(100, n / dr * 100)}%"></i></div></div></section>`;
+  } else if (fb) h += `<section class="gblok"><div class="tlint"><span>Fasevoortgang</span></div><div class="gvg"><b>Hoogste fase bereikt</b></div></section>`;
+  // bonussen
+  const ups = D.U.filter(u => u.fx.some(e => (e.t === 'prod' && (y.p?.[e.res] || e.d === d)) || (e.t === 'opslag' && y.o)));
+  if (ups.length) h += `<section class="gblok"><div class="tlint"><span>Bonussen</span></div><div class="gchips">${ups.map(u => { const st = S.up[u.id] ? 'heb' : E.eisOk(S, u.eis) ? 'kan' : 'nog';
+    return `<button class="gchip ${st}" data-tab-ga="upgrades" title="${esc(u.naam)}: ${st === 'heb' ? 'gekocht' : st === 'kan' ? 'te koop bij Upgrades' : 'vereist ' + esc(E.eisTekst(u.eis))}">${st === 'heb' ? '✓ ' : ''}${u.tekst}</button>`; }).join('')}</div></section>`;
+  // runen
+  if (y.p) { const open = f >= D.runeFase || S.zegel?.[b], nu = S.rune[b], zg = S.zegel?.[b];
+    h += `<section class="gblok"><div class="tlint"><span>Runen</span></div>${open ? '' : `<p class="gnb">Runen kunnen vanaf fase ${D.runeFase}.</p>`}${zg ? `<p class="gnb">${D.RUNE[nu].naam} is verzegeld met Kroonhars: 1,5× zo sterk en blijft na Hergroei.</p>` : ''}<div class="grunen">${Object.entries(D.RUNE).map(([r, x]) =>
+      `<button class="grune${nu === r ? ' aan' : ''}" ${open && !zg && nu !== r ? `data-rune="${b}:${r}"` : 'disabled'}><span class="gri">${RUNE_ICO[r] || '✦'}</span><span><b>${x.naam}:</b> ${x.tekst.toLowerCase()}${nu === r ? ' <em>(actief)</em>' : `<br>${kost(E.runeKost(S, r))}`}</span></button>`).join('')}</div>
+      ${nu && !zg && S.open.includes('Kroveli') ? `<button class="gchip" data-zegel="${b}">Harszegel: verzegel deze rune · ${E.zegelKost(S)} Kroonhars</button>` : ''}</section>`; }
+  // bouwen
+  h += `<section class="gkoop"><p class="kost" data-kost="${b}"></p><div class="gkooprij"><div class="modi" role="group" aria-label="Aantal kopen">${[1, 10, 'max'].map(v => `<button data-modus="${v}" class="${modus === v ? 'aan' : ''}">${v === 'max' ? 'Max' : '×' + v}</button>`).join('')}</div>
+    ${akKnop('bouwen', `data-buy="${b}"`, `Bouw ${y.naam}`, `<small data-buyt="${b}"></small>`)}<span class="gaantal" title="Aantal gebouwd">${n}×</span></div></section>`;
+  return h + '</div>';
 }
 // Meer: de overige onderdelen.
 function paneelMeer() {
@@ -600,7 +670,7 @@ function paneelInstel() {
 }
 
 function maakSig() {
-  return JSON.stringify([tab, sel, modus, tab === 'prest' ? S.tel : 0, S.dag?.doelen.map(d => d.op).join(), S.week?.op, S.kennis, S.n, S.fase, S.open, Object.keys(S.up).length, S.magie, S.amb, !!S.gaveAan, S.star, S.nova, S.novaUit,
+  return JSON.stringify([tab, sel, modus, gview, tab === 'prest' ? S.tel : 0, S.dag?.doelen.map(d => d.op).join(), S.week?.op, S.kennis, S.n, S.fase, S.open, Object.keys(S.up).length, S.magie, S.amb, !!S.gaveAan, S.star, S.nova, S.novaUit,
     E.achAantal(S), E.hergroeiKlaar(S), GIDS.findIndex(g => !g.klaar()), S.instel.gidsUit, D.U.filter(u => E.eisOk(S, u.eis)).length,
     Object.entries(S.lom).map(([k, l]) => k + (l.d || '') + l.band + (l.reis > 0) + (l.tocht?.soort || '') + (l.tocht?.gids ? 'g' : '')).join(), S.reliek, S.gloed, S.gids, E.opTocht(S).length, S.bronwerk, S.beproef, S.beproefKlaar, S.jaar, S.vondsten.length, E.mods(S).verbanden.join(), S.geb.map(g => g.k).join(), E.isNacht(S), S.bouw.map(x => x.b).join(), S.rune, Object.values(S.lom).map(l => (l.boom || []).length).join()]);
 }
@@ -812,6 +882,7 @@ addEventListener('resize', () => { if (zoom > 1) zetZoom(1); });
 addEventListener('resize', maten); new ResizeObserver(maten).observe(document.querySelector('.top'));
 $('#dicht').onclick = () => lade(false);
 addEventListener('keydown', e => { if (e.key === 'Escape' && grOpen && !$('#dlg').classList.contains('open')) return grOverzicht(false); if (e.key === 'Escape' && ladeOpen && !$('#dlg').classList.contains('open')) lade(false); });
+function gvTerug() { if (!gview) return lade(false); gview = gview.startsWith('b:') ? GV_DISTRICT : null; render(); $('#paneel').scrollTop = 0; }
 function naarDistrict(d) {
   sel = d; tab = 'dorp'; render(); lade(true);
   const w = $('#plaatwrap'), v = D.DISTRICTS[d]?.vak;
@@ -820,6 +891,8 @@ function naarDistrict(d) {
 
 // ---------- invoer ----------
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.tab;
+  if (t === 'gebieden' && tab === 'gebieden' && ladeOpen && gview) { gview = null; render(); $('#paneel').scrollTop = 0; return; }
+  if (t === 'gebieden' && tab !== 'gebieden') gview = null;
   if (t === 'dorp' || (ladeOpen && NAV[tab] === t)) { if (t === 'dorp') tab = 'dorp'; return lade(false); }
   tab = t; render(); lade(true); };
 $('#gebieden').onclick = e => { const b = e.target.closest('[data-sel]'); if (b) naarDistrict(b.dataset.sel); };
@@ -866,6 +939,8 @@ $('#paneel').addEventListener('click', e => {
   else if (d.bouwhelp) helpBouw(d.bouwhelp);
   else if (d.help) helpGeb(+d.help);
   else if (d.ga) naarDistrict(d.ga);
+  else if (d.gview) { if (d.gview === GV_DISTRICT || d.gview.startsWith('b:')) { gview = d.gview; render(); $('#paneel').scrollTop = 0; } else naarDistrict(d.gview); }
+  else if ('gterug' in d) gvTerug();
   else if (d.week) { if (E.haalWeek(S)) { klank('gave'); toast(`Weekdoel: +${D.WEEK_NOVA} Nova`); after(); } }
   else if (d.doel) { const alle = S.dag.bonus; if (E.haalDoel(S, +d.doel)) { klank('gave'); if (!alle && S.dag.bonus) toast('Alle doelen van vandaag gehaald: ook een Bloeigave'); after(); } }
   else if (d.tabGa) { tab = d.tabGa; render(); }
