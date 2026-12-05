@@ -187,7 +187,7 @@ const GIDS = [
 function gids() {
   if (S.instel.gidsUit) return '';
   const i = GIDS.findIndex(g => !g.klaar()); if (i < 0) return '';
-  const g = GIDS[i], ga = g.d ? (sel === g.d ? '' : `<button class="knop klein" data-ga="${g.d}">Ga naar ${g.d}</button>`) : g.tab ? `<button class="knop klein" data-tab-ga="${g.tab}">Naar Upgrades</button>` : '';
+  const g = GIDS[i], ga = g.d ? ((DISTRICT_OVERZICHT.includes(g.d) ? tab === "gebieden" && gview === g.d : sel === g.d) ? '' : `<button class="knop klein" data-ga="${g.d}">Ga naar ${g.d}</button>`) : g.tab ? `<button class="knop klein" data-tab-ga="${g.tab}">Naar Upgrades</button>` : '';
   return `<div class="gids"><small>Eerste stappen · ${i + 1} van ${GIDS.length}</small><p>${g.tekst}</p><div class="rij">${ga}<button class="knop klein licht" id="gidsuit">Verberg</button></div>
     <p class="nb">Tip: tik bovenin op een grondstof om te zien waar hij vandaan komt.</p></div>`;
 }
@@ -565,6 +565,8 @@ function weekHTML() {
 // Testroute: Gebieden → Takelom → gebouw. Andere districten gaan nog naar de dorpsplaat.
 let gview = null;   // null = Gebieden, 'Takelom' = districtoverzicht, 'b:<id>' = gebouwscherm
 const GV_DISTRICT = 'Takelom', GV_GEBOUWEN = ['hakplek', 'zaag', 'kroon', 'stamrek', 'schaaf'];
+// Districten met een eigen overzicht: elke tik naar zo'n district opent dat overzicht. Later hier de andere districten toevoegen.
+const DISTRICT_OVERZICHT = [GV_DISTRICT];
 const GRIJ = [['Takelom', 'Rikilari', 'Lomavii', 'Voelari'], ['Dorukha', 'Moloro', 'Frikto']], GGEB = ['Valunari', 'Kroveli', 'Lomaruun'];
 // Eén bron voor de fase: S.fase[b] (huidige fase). De volgende fase is altijd S.fase[b] + 1.
 const faseLabel = b => B[b].p ? `Fase ${S.fase[b]} van ${BAL.faseMax}: ${D.FASE_NAAM[S.fase[b] - 1]}` : 'Opslaggebouw';
@@ -890,6 +892,7 @@ $('#dicht').onclick = () => lade(false);
 addEventListener('keydown', e => { if (e.key === 'Escape' && grOpen && !$('#dlg').classList.contains('open')) return grOverzicht(false); if (e.key === 'Escape' && ladeOpen && !$('#dlg').classList.contains('open')) lade(false); });
 function gvTerug() { if (!gview) return lade(false); gview = gview.startsWith('b:') ? GV_DISTRICT : null; render(); $('#paneel').scrollTop = 0; }
 function naarDistrict(d) {
+  if (DISTRICT_OVERZICHT.includes(d)) { sel = d; tab = 'gebieden'; gview = d; render(); lade(true); $('#paneel').scrollTop = 0; return; }
   sel = d; tab = 'dorp'; render(); lade(true);
   const w = $('#plaatwrap'), v = D.DISTRICTS[d]?.vak;
   if (v && (w.scrollWidth > w.clientWidth || w.scrollHeight > w.clientHeight)) w.scrollTo({ left: (v[0] + v[2] / 2) / 100 * w.scrollWidth - w.clientWidth / 2, top: (v[1] + v[3] / 2) / 100 * w.scrollHeight - w.clientHeight / 2, behavior: stil ? 'auto' : 'smooth' });
@@ -908,8 +911,7 @@ function helpGeb(k) {
 }
 function helpBouw(b) { if (E.helpBouw(S, b)) { E.tel(S, 'help'); klank('help'); meldBouw(); ververs(); } }
 function meldBouw() { if (!S.bouwKlaar?.length) return; for (const b of S.bouwKlaar) toast(`${B[b].naam} is klaar: fase ${S.fase[b]}, ${B[b].bed ? "meer bedden" : "productie ×2"}`); faseMoment = S.bouwKlaar.at(-1); faseFx(faseMoment); S.bouwKlaar = []; render(); }
-$('#spots').onclick = e => { const bh = e.target.closest('[data-bouwhelp]'); if (bh) return helpBouw(bh.dataset.bouwhelp); const h = e.target.closest('[data-help]'); if (h) return helpGeb(+h.dataset.help); const b = e.target.closest('[data-sel]'); if (!b) return;
-  if (b.dataset.sel === GV_DISTRICT) { sel = b.dataset.sel; tab = 'gebieden'; gview = GV_DISTRICT; render(); lade(true); $('#paneel').scrollTop = 0; } else naarDistrict(b.dataset.sel); };
+$('#spots').onclick = e => { const bh = e.target.closest('[data-bouwhelp]'); if (bh) return helpBouw(bh.dataset.bouwhelp); const h = e.target.closest('[data-help]'); if (h) return helpGeb(+h.dataset.help); const b = e.target.closest('[data-sel]'); if (b) naarDistrict(b.dataset.sel); };
 let tikTijden = [], verzAan = 0;
 $('#verzamel').onclick = () => {
   const nu = performance.now(); if (nu - (tikTijden.at(-1) || 0) < 200) return;   // max 5 tikken per seconde
@@ -946,7 +948,7 @@ $('#paneel').addEventListener('click', e => {
   else if (d.bouwhelp) helpBouw(d.bouwhelp);
   else if (d.help) helpGeb(+d.help);
   else if (d.ga) naarDistrict(d.ga);
-  else if (d.gview) { if (d.gview === GV_DISTRICT || d.gview.startsWith('b:')) { gview = d.gview; render(); $('#paneel').scrollTop = 0; } else naarDistrict(d.gview); }
+  else if (d.gview) { if (d.gview.startsWith('b:')) { gview = d.gview; render(); $('#paneel').scrollTop = 0; } else naarDistrict(d.gview); }
   else if ('gterug' in d) gvTerug();
   else if (d.week) { if (E.haalWeek(S)) { klank('gave'); toast(`Weekdoel: +${D.WEEK_NOVA} Nova`); after(); } }
   else if (d.doel) { const alle = S.dag.bonus; if (E.haalDoel(S, +d.doel)) { klank('gave'); if (!alle && S.dag.bonus) toast('Alle doelen van vandaag gehaald: ook een Bloeigave'); after(); } }
