@@ -476,6 +476,18 @@ window.DATA = (() => {
     { id: 'am2', tak: 'Ambacht', extra: true, naam: 'Erfgoed van de ketens', tekst: 'Planken en gepolijste steen ×1,5', k: 30, eis: 'am1', fx: [{ t: 'prod', res: 'plank', x: 1.5 }, { t: 'prod', res: 'gepolijst', x: 1.5 }] },
     { id: 'am3', tak: 'Ambacht', extra: true, naam: 'Meesterketens',  tekst: 'Remedies, onderdelen en mechanismen ×1,5', k: 50, eis: 'am2', fx: [{ t: 'prod', res: 'remedie', x: 1.5 }, { t: 'prod', res: 'onderdeel', x: 1.5 }, { t: 'prod', res: 'mechanisme', x: 1.5 }] },
     { id: 'am4', tak: 'Ambacht', extra: true, naam: 'Doorgegeven kennis', tekst: 'Alle bouwprijzen −10%', k: 80, eis: 'am3', fx: [{ t: 'kost', x: .9 }] },
+    { id: 'su1', tak: 'Stille uren', extra: true, naam: 'Rustende stam',  tekst: 'Offline-opbrengst +15%', k: 20, fx: [{ t: 'offlineEff', plus: .15 }] },
+    { id: 'su2', tak: 'Stille uren', extra: true, naam: 'Wakende wortels', tekst: 'Offline-limiet +4 uur', k: 40, eis: 'su1', fx: [{ t: 'offline', uren: 4 }] },
+    { id: 'su3', tak: 'Stille uren', extra: true, naam: 'Stille stroom',  tekst: 'Offline Flohara-energie +50%', k: 60, eis: 'su2', fx: [{ t: 'offlineEnergie', x: 1.5 }] },
+    { id: 'su4', tak: 'Stille uren', extra: true, naam: 'Diepe rust',     tekst: 'Offline-plafond +25% en offline-opbrengst nog eens +15%', k: 100, eis: 'su3', fx: [{ t: 'offlineMax', plus: .25 }, { t: 'offlineEff', plus: .15 }] },
+    { id: 'bw1', tak: 'Bouwers', extra: true, naam: 'Vlotte handen',      tekst: 'Bouwtijd −15%', k: 20, fx: [{ t: 'bouwX', x: .85 }] },
+    { id: 'bw2', tak: 'Bouwers', extra: true, naam: 'Ruime schuren',      tekst: 'Opslag +25%', k: 40, eis: 'bw1', fx: [{ t: 'opslag', x: 1.25 }] },
+    { id: 'bw3', tak: 'Bouwers', extra: true, naam: 'Gedeelde plannen',   tekst: 'Upgrades 10% goedkoper', k: 60, eis: 'bw2', fx: [{ t: 'upKost', x: .9 }] },
+    { id: 'bw4', tak: 'Bouwers', extra: true, naam: 'Meesterbouwers',     tekst: 'Bouwtijd nog eens −15%', k: 100, eis: 'bw3', fx: [{ t: 'bouwX', x: .85 }] },
+    { id: 'wg1', tak: 'Woudgeheugen', extra: true, naam: 'Vaste greep',   tekst: 'Verzamelen levert 25% meer op', k: 15, fx: [{ t: 'verzamel', x: 1.25 }] },
+    { id: 'wg2', tak: 'Woudgeheugen', extra: true, naam: 'Runenkennis',   tekst: 'Runen kosten 20% minder kristallen', k: 35, eis: 'wg1', fx: [{ t: 'runeKost', x: .8 }] },
+    { id: 'wg3', tak: 'Woudgeheugen', extra: true, naam: 'Speurders',     tekst: 'Vondsten 50% vaker', k: 60, eis: 'wg2', fx: [{ t: 'vondstX', x: 1.5 }] },
+    { id: 'wg4', tak: 'Woudgeheugen', extra: true, naam: 'Vergeten lied', tekst: '+2 magische upgrades', k: 100, eis: 'wg3', fx: [{ t: 'magieMax', plus: 2 }] },
   ];
 
   return { PRODUCT, plankF, onderdeelF, gepolijstF, mechanismeF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
