@@ -638,7 +638,7 @@ function gebouwScherm(b) {
       ${nu && !zg && S.open.includes('Kroveli') ? `<button class="gchip" data-zegel="${b}">Harszegel: verzegel deze rune · ${E.zegelKost(S)} Kroonhars</button>` : ''}</section>`; }
   // bouwen
   h += `<section class="gkoop"><div class="gksoort">Bouwkosten <b data-kostn="${b}"></b></div><p class="kost" data-kost="${b}"></p><div class="gkooprij">
-    ${akKnop('bouwen', `data-buy="${b}"`, `Bouw ${y.naam}`, `<small data-buyt="${b}"></small>`)}<span class="gaantal" title="Aantal gebouwd">${n}×</span></div></section>`;
+    ${akKnop('bouwen', `data-buy="${b}"`, `Bouw ${y.naam}`, `<small data-buyt="${b}"></small>`)}<span class="gaantal" title="Aantal dat je nu bouwt" data-buyn="${b}">×1</span></div><p class="gnb" style="text-align:center">Al gebouwd: <b>${n}</b></p></section>`;
   return h + '</div>';
 }
 // Meer: de overige onderdelen.
@@ -708,6 +708,7 @@ function ververs() {
     if (kp) kp.innerHTML = kost(c);
     if (kp && pastNiet) kp.querySelectorAll('.kc').forEach(x => { const v = E.cap(S, x.dataset.r) < +x.dataset.v; x.classList.toggle('vol', v); if (v) x.title = 'Opslag te klein voor deze hoeveelheid'; });
     const kn = document.querySelector(`[data-kostn="${b}"]`); if (kn) kn.textContent = `voor ${n} ${n === 1 ? 'gebouw' : 'gebouwen'}`;
+    const bn = document.querySelector(`[data-buyn="${b}"]`); if (bn) bn.textContent = '×' + n;
   });
   $$('[data-act]').forEach(el => { const id = el.dataset.act, a = S.act[id] || {}; el.disabled = !E.actKan(S, id, false);
     const st = document.querySelector(`[data-actst="${id}"]`); if (st) st.textContent = !E.plek(S, id) ? 'Werkt alleen als ingezet.' : a.over > 0 ? `Loopt nog ${duur(a.over)}.` : (a.cd > 0 ? `Weer klaar over ${duur(a.cd)}.` : 'Klaar.') + (a.ucd > 0 ? ` Ultiem weer klaar over ${duur(a.ucd)}.` : ''); });
