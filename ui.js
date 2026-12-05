@@ -566,6 +566,8 @@ function weekHTML() {
 let gview = null;   // null = Gebieden, 'Takelom' = districtoverzicht, 'b:<id>' = gebouwscherm
 const GV_DISTRICT = 'Takelom', GV_GEBOUWEN = ['hakplek', 'zaag', 'kroon', 'stamrek', 'schaaf'];
 const GRIJ = [['Takelom', 'Rikilari', 'Lomavii', 'Voelari'], ['Dorukha', 'Moloro', 'Frikto']], GGEB = ['Valunari', 'Kroveli', 'Lomaruun'];
+// Eén bron voor de fase: S.fase[b] (huidige fase). De volgende fase is altijd S.fase[b] + 1.
+const faseLabel = b => B[b].p ? `Fase ${S.fase[b]} van ${BAL.faseMax}: ${D.FASE_NAAM[S.fase[b] - 1]}` : 'Opslaggebouw';
 const RUNE_ICO = { groei: '🌿', rust: '🌸', vlot: '💨', nacht: '🌙' };
 function paneelGebieden() {
   if (gview?.startsWith('b:')) return gebouwScherm(gview.slice(2));
@@ -593,24 +595,25 @@ function districtScherm(d) {
     const regel = y.p ? (n ? `${rsT(ps, n)}/s` : `+${rsT(ps)}/s per bouw`) : y.o ? `Opslag ${Object.keys(y.o).map(k => `${fmt(E.cap(S, k))} ${RES[k].naam.toLowerCase()}`).join(' · ')}` : '';
     const status = bz ? `<em class="tst bouwt">Fase ${f + 1} wordt gebouwd</em>` : y.p && f < BAL.faseMax && E.faseKlaar(S, b) && !E.bouwBezig(S, d) ? `<em class="tst klaar">Upgrade naar fase ${f + 1}</em>` : '';
     h += `<button class="tgk" data-gview="b:${b}"><img src="${ART.beeldGroot(b)}" alt="" draggable="false"><span class="tgn">${y.naam}</span><span class="tgc">${n}×</span>
-      <span class="tgt"><b>${y.p ? `Fase ${f} van ${BAL.faseMax}: ${D.FASE_NAAM[f - 1]}` : 'Opslaggebouw'}</b><small>${regel}</small>${status}</span></button>`;
+      <span class="tgt"><b>${faseLabel(b)}</b><small>${regel}</small>${status}</span></button>`;
   }
   return h + '</div></div>';
 }
 function gebouwScherm(b) {
   const y = B[b], d = y.d, m = E.mods(S), n = S.n[b], f = S.fase[b], ps = E.perStuk(S, b, m), fb = !!y.p;
-  let info = `<div class="gfase">${fb ? `Fase ${f} van ${BAL.faseMax}: ${D.FASE_NAAM[f - 1]}` : 'Opslaggebouw'}</div>`;
+  let info = `<div class="gfase">${faseLabel(b)}</div>`;
   if (y.p) {
     info += `<div class="gwaarde"><span class="tw">⚙</span><span>Productie<b>${rsT(ps, n)}/s</b></span></div><div class="gper">+${rsT(ps)}/s<br>per bouw</div>`;
     if (y.c) info += `<div class="gketen">${Object.keys(y.c).map(ico).join('')}<span>→</span>${Object.keys(y.p).map(ico).join('')}</div>`;
-    if (y.w) info += `<div class="grg"><span>👷</span>Werkers <b>${y.w}</b><small>per bouw</small></div>`;
+    if (y.w) info += `<div class="grg"><span>👷</span>Werkers <b>${y.w}</b><small>per bouw · ${y.w * n} in totaal</small></div>`;
     for (const k of new Set([...Object.keys(y.p), ...Object.keys(y.c || {})])) info += `<div class="grg">${ico(k)}<b>${fmt(S.r[k])}</b><small>/ ${fmt(E.cap(S, k))} ${RES[k].naam.toLowerCase()}</small></div>`;
   } else if (y.o) {
     const nu = Object.keys(y.o).map(k => [k, E.cap(S, k)]); S.n[b]++; const na = Object.keys(y.o).map(k => E.cap(S, k)); S.n[b]--;
     info += `<div class="gwaarde"><span class="tw">⚙</span><span>Opslag<b>${nu.map(([k, c]) => `${fmt(c)} ${RES[k].naam.toLowerCase()}`).join(' · ')}</b></span></div><div class="gper">${nu.map(([k, c], i) => `+${fmt(na[i] - c)} ${RES[k].naam.toLowerCase()}`).join(' · ')}<br>per bouw</div>`;
     for (const [k] of nu) info += `<div class="grg">${ico(k)}Voorraad <b>${fmt(S.r[k])}</b></div>`;
   }
-  let h = gvKop(d) + `<div class="tlijf gbs${flits === b ? ' flits' : ''}${faseMoment === b ? ' groei' : ''}" data-gb="${b}"><div class="gtop"><div class="gfoto"><span class="gnaam">${y.naam}</span><img src="${ART.beeldGroot(b)}" alt="${y.naam}" class="tikbaar" data-gbeeld="${b}"></div><div class="ginfo">${info}</div></div>`;
+  let h = gvKop(d) + `<div class="tlijf gbs${flits === b ? ' flits' : ''}${faseMoment === b ? ' groei' : ''}" data-gb="${b}"><div class="gtop"><div class="gfoto"><span class="gnaam">${y.naam}</span><img src="${ART.beeldGroot(b)}" alt="${y.naam}" class="tikbaar" data-gbeeld="${b}"></div><div class="ginfo">${info}</div></div>
+    <div class="gkeuze"><span>Bouwkeuze</span><div class="modi" role="group" aria-label="Aantal bouwen">${[1, 10, 'max'].map(v => `<button data-modus="${v}" class="${modus === v ? 'aan' : ''}" aria-pressed="${modus === v}">${v === 'max' ? 'Max' : '×' + v}</button>`).join('')}</div></div>`;
   // fasevoortgang
   if (fb && f < BAL.faseMax) {
     const dr = E.faseDrempel(S, b), bz = S.bouw.find(x => x.b === b), bezig = E.bouwBezig(S, d), mini = `<img class="gmini" src="${ART.beeld(b)}" alt="">`;
@@ -619,7 +622,7 @@ function gebouwScherm(b) {
       <div class="bar gbar"><i data-bouwbar="${b}"></i></div>${S.open.includes('Valunari') ? `<button class="gzicht" data-zicht="${b}">Nevelzicht: nu klaar · <span data-zichtk="${b}"></span> Nevelparels</button>` : ''}</section>`;
     else if (E.faseKlaar(S, b) && !(bezig && n >= dr)) h += `<section class="gblok"><div class="tlint"><span>Fase upgrade</span></div><div class="gup">
       <div class="gvan">${mini}<span>Fase ${f}<br>(${D.FASE_NAAM[f - 1]})</span><b class="gpijl2">➜</b>${mini}<span>Fase ${f + 1}<br>(${D.FASE_NAAM[f]})</span></div>
-      <div class="gnaar"><div class="glint">Upgrade naar fase ${f + 1}</div><div class="gkr">🕓 Bouwtijd: <b>${duur(E.bouwTijd(S, b))}</b></div>${Object.entries(E.faseKost(S, b)).map(([k, v]) => `<div class="gkr kc" data-r="${k}" data-v="${v}">${ico(k)}${fmt(v)} ${RES[k].naam.toLowerCase()}</div>`).join('')}
+      <div class="gnaar"><div class="glint">Upgrade naar fase ${f + 1}</div><div class="gkr">🕓 Bouwtijd: <b>${duur(E.bouwTijd(S, b))}</b></div><div class="gksoort">Kosten fase-upgrade</div>${Object.entries(E.faseKost(S, b)).map(([k, v]) => `<div class="gkr kc" data-r="${k}" data-v="${v}">${ico(k)}${fmt(v)} ${RES[k].naam.toLowerCase()}</div>`).join('')}
       <div class="gkr">Productie ×2</div>${akKnop('upgraden', `data-fase="${b}"`, `Upgrade naar fase ${f + 1}`)}</div></div></section>`;
     else h += `<section class="gblok"><div class="tlint"><span>Fasevoortgang</span></div><div class="gvg"><b>${bezig && n >= dr ? `Fase ${f + 1} kan na ${B[bezig.b].naam} (één tegelijk per district)` : `Naar fase ${f + 1} (${D.FASE_NAAM[f]}): ${n} / ${dr} gebouwd`}</b>
       <div class="bar gbar"><i style="width:${Math.min(100, n / dr * 100)}%"></i></div></div></section>`;
@@ -627,14 +630,14 @@ function gebouwScherm(b) {
   // bonussen
   const ups = D.U.filter(u => u.fx.some(e => (e.t === 'prod' && (y.p?.[e.res] || e.d === d)) || (e.t === 'opslag' && y.o)));
   if (ups.length) h += `<section class="gblok"><div class="tlint"><span>Bonussen</span></div><div class="gchips">${ups.map(u => { const st = S.up[u.id] ? 'heb' : E.eisOk(S, u.eis) ? 'kan' : 'nog';
-    return `<button class="gchip ${st}" data-tab-ga="upgrades" title="${esc(u.naam)}: ${st === 'heb' ? 'gekocht' : st === 'kan' ? 'te koop bij Upgrades' : 'vereist ' + esc(E.eisTekst(u.eis))}">${st === 'heb' ? '✓ ' : ''}${u.tekst}</button>`; }).join('')}</div></section>`;
+    return `<button class="gchip ${st}" data-tab-ga="upgrades" title="${esc(u.naam)}: ${st === 'heb' ? 'gekocht' : st === 'kan' ? 'te koop bij Upgrades' : 'vereist ' + esc(E.eisTekst(u.eis))}">${st === 'heb' ? '✓ ' : ''}${u.tekst}${st === 'kan' ? ' <small>te koop</small>' : st === 'nog' ? ' <small>nog niet</small>' : ''}</button>`; }).join('')}</div></section>`;
   // runen
   if (y.p) { const open = f >= D.runeFase || S.zegel?.[b], nu = S.rune[b], zg = S.zegel?.[b];
     h += `<section class="gblok"><div class="tlint"><span>Runen</span></div>${open ? '' : `<p class="gnb">Runen kunnen vanaf fase ${D.runeFase}.</p>`}${zg ? `<p class="gnb">${D.RUNE[nu].naam} is verzegeld met Kroonhars: 1,5× zo sterk en blijft na Hergroei.</p>` : ''}<div class="grunen">${Object.entries(D.RUNE).map(([r, x]) =>
-      `<button class="grune${nu === r ? ' aan' : ''}" ${open && !zg && nu !== r ? `data-rune="${b}:${r}"` : 'disabled'}><span class="gri">${RUNE_ICO[r] || '✦'}</span><span><b>${x.naam}:</b> ${x.tekst.toLowerCase()}${nu === r ? ' <em>(actief)</em>' : `<br>${kost(E.runeKost(S, r))}`}</span></button>`).join('')}</div>
+      `<button class="grune${nu === r ? ' aan' : ''}" ${open && !zg && nu !== r ? `data-rune="${b}:${r}"` : 'disabled'}><span class="gri">${RUNE_ICO[r] || '✦'}</span><span><b>${x.naam}:</b> ${x.tekst.toLowerCase()}${nu === r ? ' <em>(actief)</em>' : `<br><span class="gksoort in">Runekosten:</span> ${kost(E.runeKost(S, r))}`}</span></button>`).join('')}</div>
       ${nu && !zg && S.open.includes('Kroveli') ? `<button class="gchip" data-zegel="${b}">Harszegel: verzegel deze rune · ${E.zegelKost(S)} Kroonhars</button>` : ''}</section>`; }
   // bouwen
-  h += `<section class="gkoop"><p class="kost" data-kost="${b}"></p><div class="gkooprij"><div class="modi" role="group" aria-label="Aantal kopen">${[1, 10, 'max'].map(v => `<button data-modus="${v}" class="${modus === v ? 'aan' : ''}">${v === 'max' ? 'Max' : '×' + v}</button>`).join('')}</div>
+  h += `<section class="gkoop"><div class="gksoort">Bouwkosten <b data-kostn="${b}"></b></div><p class="kost" data-kost="${b}"></p><div class="gkooprij">
     ${akKnop('bouwen', `data-buy="${b}"`, `Bouw ${y.naam}`, `<small data-buyt="${b}"></small>`)}<span class="gaantal" title="Aantal gebouwd">${n}×</span></div></section>`;
   return h + '</div>';
 }
@@ -703,6 +706,8 @@ function ververs() {
     if (B[b].max && S.n[b] >= B[b].max) { zet('Gebouwd'); el.disabled = true; if (kp) kp.innerHTML = ''; return; }
     const pastNiet = !E.past(S, c, m), kan = E.kan(S, c); zet(pastNiet ? 'Opslag te klein' : !kan ? 'Te weinig' : n > 1 ? n + '×' : ''); el.disabled = pastNiet || !kan;
     if (kp) kp.innerHTML = kost(c);
+    if (kp && pastNiet) kp.querySelectorAll('.kc').forEach(x => { const v = E.cap(S, x.dataset.r) < +x.dataset.v; x.classList.toggle('vol', v); if (v) x.title = 'Opslag te klein voor deze hoeveelheid'; });
+    const kn = document.querySelector(`[data-kostn="${b}"]`); if (kn) kn.textContent = `voor ${n} ${n === 1 ? 'gebouw' : 'gebouwen'}`;
   });
   $$('[data-act]').forEach(el => { const id = el.dataset.act, a = S.act[id] || {}; el.disabled = !E.actKan(S, id, false);
     const st = document.querySelector(`[data-actst="${id}"]`); if (st) st.textContent = !E.plek(S, id) ? 'Werkt alleen als ingezet.' : a.over > 0 ? `Loopt nog ${duur(a.over)}.` : (a.cd > 0 ? `Weer klaar over ${duur(a.cd)}.` : 'Klaar.') + (a.ucd > 0 ? ` Ultiem weer klaar over ${duur(a.ucd)}.` : ''); });
