@@ -398,6 +398,29 @@ window.DATA = (() => {
     { id: 'slijpsdor',cat: 'A', naam: 'Slijpstenen van Dorukha', tekst: 'Gepolijste steen ×2',    k: { hout: 200000, steen: 60000 }, eis: { u: ['polijstz'], b: ['houwerij', 50] }, fx: [{ t: 'prod', res: 'gepolijst', x: 2 }] },
     { id: 'gietvorm', cat: 'A', naam: 'Gietvormen van Frikto',  tekst: 'Onderdelen ×2',           k: { hout: 500000, steen: 150000, gereedschap: 15000 }, eis: { u: ['smeedmal'], b: ['smeed', 50] }, fx: [{ t: 'prod', res: 'onderdeel', x: 2 }] },
     { id: 'uurwerk',  cat: 'A', naam: 'Uurwerkmakers',          tekst: 'Mechanismen ×2',          k: { hout: 1e6, steen: 3e5, gereedschap: 4e4 }, eis: { u: ['fijnrad'], b: ['rader', 50] }, fx: [{ t: 'prod', res: 'mechanisme', x: 2 }] },
+    // v111: extra upgrades middenspel, dure eindspel-upgrades en bestedingen voor zeldzame grondstoffen
+    { id: 'schuren',  cat: 'B', naam: 'Ruime schuren',          tekst: 'Alle opslag nog eens ×1,25',       k: { hout: 1.5e6, steen: 3e5, plank: 800 }, eis: { u: ['gewelf'], tot: 300 }, fx: [{ t: 'opslag', x: 1.25 }] },
+    { id: 'ervaren',  cat: 'B', naam: 'Ervaren bouwers',        tekst: 'Alle bouwprijzen nog eens −10%',   k: { hout: 3e6, steen: 8e5, gepolijst: 600 }, eis: { u: ['licht2'], tot: 500 }, fx: [{ t: 'kost', x: .9 }] },
+    { id: 'voorrk',   cat: 'B', naam: 'Voorraadkamers',         tekst: 'Onderhoud (voedsel) nog eens −20%', k: { hout: 2e5, bladeren: 1.5e5, steen: 2e4 }, eis: { u: ['zuinig'], b: ['bessen', 75] }, fx: [{ t: 'onderhoud', x: .8 }] },
+    { id: 'meesterpl',cat: 'B', naam: 'Meesterbouwplannen',     tekst: 'Groeifase-upgrades nog eens −20%', k: { hout: 1e6, steen: 2e5, onderdeel: 150 }, eis: { u: ['vakman'], b: ['smeed', 25] }, fx: [{ t: 'faseKost', x: .8 }] },
+    { id: 'wintersl', cat: 'G', naam: 'Diepe winterslaap',      tekst: 'Offline-limiet +6 uur',              k: { hout: 8e5, bladeren: 4e5, steen: 1e5 }, eis: { u: ['wachters'], tot: 300 }, fx: [{ t: 'offline', uren: 6 }] },
+    { id: 'wakwoud',  cat: 'G', naam: 'Wakend woud',            tekst: 'Offline-opbrengst +25%, ook boven het plafond', k: { hout: 1e6, steen: 2e5, gereedschap: 2e4 }, eis: { u: ['stilwerk'], tot: 400 }, fx: [{ t: 'offlineEff', plus: .25 }, { t: 'offlineMax', plus: .25 }] },
+    { id: 'eelt',     cat: 'F', naam: 'Eeltige handen',         tekst: 'Elke tik nog eens ×1,5',             k: { hout: 2e5, steen: 3e4 }, eis: { u: ['handsch'], tik: 2000 }, fx: [{ t: 'tikX', x: 1.5 }] },
+    { id: 'kristkoor',cat: 'D', naam: 'Kristalkoor',            tekst: 'Flohara-energie ×1,5',               k: { bladeren: 2e7, kristal: 1e5, energie: 5e4 }, eis: { u: ['nachtkoor'], b: ['ontmoet', 75] }, fx: [{ t: 'prod', res: 'energie', x: 1.5 }] },
+    { id: 'kroontak', cat: 'A', naam: 'Kroon van Takelom',      tekst: 'Alle productie in Takelom ×2',       k: { hout: 1e8, steen: 2e7, gereedschap: 1e6 }, eis: { u: ['bouwlied'], b: ['kroon', 50] }, fx: [{ t: 'prod', d: 'Takelom', x: 2 }] },
+    { id: 'woudlied2',cat: 'A', naam: 'Tweede woudlied',        tekst: 'Alle productie nog eens ×1,25',      k: { hout: 5e8, steen: 1e8, energie: 1e6 }, eis: { u: ['woudlied'] }, fx: [{ t: 'alles', x: 1.25 }] },
+    { id: 'ringvoor', cat: 'B', naam: 'Ringhoutvoorraad',       tekst: 'Alle opslag ×1,5',                   k: { hout: 5e7, kroonhars: 50 }, eis: { u: ['schuren'], b: ['harst', 25] }, fx: [{ t: 'opslag', x: 1.5 }] },
+    { id: 'wortelpct',cat: 'G', naam: 'Wortelpact',             tekst: 'Offline-opbrengst +30%, ook boven het plafond', k: { wortelgloed: 40, nevelparel: 60 }, eis: { u: ['wakwoud'], d: 'Lomaruun' }, fx: [{ t: 'offlineEff', plus: .3 }, { t: 'offlineMax', plus: .3 }] },
+    // Bestedingen voor Nevelparels, Kroonhars en Wortelgloed
+    { id: 'nevelgar', cat: 'D', naam: 'Nevelgaren',             tekst: 'Lianen ×2',                          k: { lianen: 5e5, nevelparel: 30 }, eis: { b: ['nevel', 10] }, fx: [{ t: 'prod', res: 'lianen', x: 2 }] },
+    { id: 'parelsl',  cat: 'D', naam: 'Parelslijpers',          tekst: 'Kristallen ×2',                      k: { steen: 1e6, nevelparel: 60 }, eis: { u: ['nevelgar'], b: ['nevel', 25] }, fx: [{ t: 'prod', res: 'kristal', x: 2 }] },
+    { id: 'nevelkoep',cat: 'D', naam: 'Nevelkoepel',            tekst: 'Offline-limiet +3 uur',              k: { nevelparel: 90 }, eis: { u: ['parelsl'] }, fx: [{ t: 'offline', uren: 3 }] },
+    { id: 'harsvern', cat: 'D', naam: 'Harsvernis',             tekst: 'Alle bouwprijzen −5%',               k: { hout: 1e6, kroonhars: 40 }, eis: { b: ['harst', 10] }, fx: [{ t: 'kost', x: .95 }] },
+    { id: 'harsplank',cat: 'D', naam: 'Harsgebonden planken',   tekst: 'Planken ×2',                         k: { hout: 2e6, kroonhars: 60 }, eis: { u: ['harsvern'], b: ['schaaf', 25] }, fx: [{ t: 'prod', res: 'plank', x: 2 }] },
+    { id: 'harsbalk', cat: 'D', naam: 'Harsbalken',             tekst: 'Alle opslag ×1,25',                  k: { kroonhars: 90 }, eis: { u: ['harsplank'] }, fx: [{ t: 'opslag', x: 1.25 }] },
+    { id: 'gloedwrt', cat: 'D', naam: 'Gloedwortels',           tekst: 'Voedsel ×2',                         k: { bladeren: 1e6, wortelgloed: 15 }, eis: { b: ['wortelk', 5] }, fx: [{ t: 'prod', res: 'voedsel', x: 2 }] },
+    { id: 'gloedsm',  cat: 'D', naam: 'Gloedsmidse',            tekst: 'Gereedschap ×2',                     k: { steen: 2e6, wortelgloed: 30 }, eis: { u: ['gloedwrt'], b: ['wortelk', 15] }, fx: [{ t: 'prod', res: 'gereedschap', x: 2 }] },
+    { id: 'wortelhrt',cat: 'D', naam: 'Hart van de wortel',     tekst: 'Alle productie ×1,1',                k: { wortelgloed: 45 }, eis: { u: ['gloedsm'] }, fx: [{ t: 'alles', x: 1.1 }] },
   ];
   const ROMEIN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
 
