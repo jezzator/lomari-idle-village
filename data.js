@@ -117,6 +117,27 @@ window.DATA = (() => {
   // Je krijgt floor(√(Nova / per)) ringen. Blijft: ringen, prestaties, Lomari (Band en bomen), relieken, Bronwerk, De oude bron, Beproevingen, gaven.
   const JAAR = { per: 150, nova: .15, prod: .1 };   // balanstest: eerste Sterrenstam vol na ~11 dagen, na 2 ringen weer vol na ~6 dagen
   const jaarFormule = nova => Math.floor(Math.sqrt(nova / JAAR.per));
+  // Ringmijlpalen (6 dec): bij een vast aantal ringen een blijvende vrijspeling. Kernhout: elke nieuwe ring 1 (vanaf ring 13: 2),
+  // te besteden in de Ringboom. Kernhout en Ringboom blijven altijd, ook na een Jaarring.
+  const RINGMIJL = [
+    { r: 1,  naam: 'Vaste grond',     tekst: 'Takelom-gebouwen beginnen elke ronde op fase 2', fx: [{ t: 'startFase', d: 'Takelom', f: 2 }] },
+    { r: 2,  naam: 'Bekend pad',      tekst: 'De eerste drie Sterrenstam-knopen na een Jaarring kosten de helft', fx: [{ t: 'starHalf', n: 3 }] },
+    { r: 3,  naam: 'Diepe slaap',     tekst: 'Offline-opbrengst +25%, ook boven het plafond', fx: [{ t: 'offlineEff', plus: .25 }, { t: 'offlineMax', plus: .25 }] },
+    { r: 5,  naam: 'Eerste bloesem',  tekst: 'Elke Hergroei en Jaarring begint met een Bloeigave', fx: [{ t: 'startGave', id: 'bloei' }] },
+    { r: 8,  naam: 'Open water',      tekst: 'Valunari staat elke ronde open', fx: [{ t: 'startOpen', d: 'Valunari' }] },
+    { r: 13, naam: 'Hart van de boom', tekst: 'Elke nieuwe ring geeft 2 Kernhout in plaats van 1', fx: [] },
+  ];
+  const KERN_DUBBEL = 13;
+  const RINGBOOM = [
+    { id: 'rb1', tak: 'Draagkracht', naam: 'Oude voorraad', tekst: 'Start elke ronde met 3000 hout, 1500 bladeren en 400 steen', k: 1, fx: [{ t: 'start', r: { hout: 3000, bladeren: 1500, steen: 400 } }] },
+    { id: 'rb2', tak: 'Draagkracht', naam: 'Dikke bast',    tekst: 'Alle productie +15%', k: 1, eis: 'rb1', fx: [{ t: 'alles', x: 1.15 }] },
+    { id: 'rb3', tak: 'Draagkracht', naam: 'Kernkracht',    tekst: 'Nova bij Hergroei +20%', k: 2, eis: 'rb2', fx: [{ t: 'nova', x: 1.2 }] },
+    { id: 'rb4', tak: 'Draagkracht', naam: 'Snel hout',     tekst: 'Groeifase 2 al bij 5 exemplaren minder', k: 3, eis: 'rb3', fx: [{ t: 'faseBij', min: 5 }] },
+    { id: 'rb5', tak: 'Wijde ring',  naam: 'Lichte voeten', tekst: 'Tochten duren 15% korter', k: 1, fx: [{ t: 'tochtX', x: .85 }] },
+    { id: 'rb6', tak: 'Wijde ring',  naam: 'Taaie wil',     tekst: 'Beloningen van Beproevingen 25% sterker', k: 2, eis: 'rb5', fx: [{ t: 'beproefS', x: 1.25 }] },
+    { id: 'rb7', tak: 'Wijde ring',  naam: 'Lange zomer',   tekst: 'Gaven van het woud duren 20% langer', k: 2, eis: 'rb5', fx: [{ t: 'gaveDuur', x: 1.2 }] },
+    { id: 'rb8', tak: 'Wijde ring',  naam: 'Ringzaad',      tekst: 'Sterrenstam-knopen kosten 10% minder', k: 3, eis: 'rb6', fx: [{ t: 'starKost', x: .9 }] },
+  ];
   // Dagelijkse doelen: elke dag (lokale datum) drie kleine opdrachten. Elk voltooid doel: een Groeigave; alle drie: ook een Bloeigave.
   // n = hoeveel; kan = alleen kiezen als het die dag haalbaar is.
   const DOEL_AANTAL = 3;
@@ -490,5 +511,5 @@ window.DATA = (() => {
     { id: 'wg4', tak: 'Woudgeheugen', extra: true, naam: 'Vergeten lied', tekst: '+2 magische upgrades', k: 100, eis: 'wg3', fx: [{ t: 'magieMax', plus: 2 }] },
   ];
 
-  return { PRODUCT, plankF, onderdeelF, gepolijstF, mechanismeF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
+  return { PRODUCT, plankF, onderdeelF, gepolijstF, mechanismeF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, RINGMIJL, KERN_DUBBEL, RINGBOOM, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
 })();

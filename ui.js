@@ -50,7 +50,7 @@ function laad() {
 }
 function herstel(x) {
   const S0 = E.nieuw(); const S1 = Object.assign(S0, x);
-  for (const k of ['lom', 'ooit', 'vondstBonus']) S1[k] = S1[k] || {}; S1.vondsten = S1.vondsten || []; S1.vondstTot = S1.vondstTot || 0; S1.vondstT = S1.vondstT || 0; S1.lichtT = S1.lichtT || 0; S1.gebeurtenissen = S1.gebeurtenissen || 0; S1.geb = S1.geb || []; S1.bouw = S1.bouw || []; S1.rune = S1.rune || {}; S1.act = S1.act || {}; S1.bouwKlaar = S1.bouwKlaar || []; S1.klok = S1.klok || 0; S1.gebT = S1.gebT || 0; S1.gave = S1.gave || { ...D.GAVE_START }; S1.gaveAan = S1.gaveAan || null; S1.gaveNieuw = []; S1.gaveKocht = S1.gaveKocht || {}; S1.reliek = S1.reliek || {}; S1.beproef = S1.beproef || null; S1.beproefKlaar = S1.beproefKlaar || {}; S1.jaar = S1.jaar || 0; S1.bronwerk = S1.bronwerk || { t: 0, in: {} };
+  for (const k of ['lom', 'ooit', 'vondstBonus']) S1[k] = S1[k] || {}; S1.vondsten = S1.vondsten || []; S1.vondstTot = S1.vondstTot || 0; S1.vondstT = S1.vondstT || 0; S1.lichtT = S1.lichtT || 0; S1.gebeurtenissen = S1.gebeurtenissen || 0; S1.geb = S1.geb || []; S1.bouw = S1.bouw || []; S1.rune = S1.rune || {}; S1.act = S1.act || {}; S1.bouwKlaar = S1.bouwKlaar || []; S1.klok = S1.klok || 0; S1.gebT = S1.gebT || 0; S1.gave = S1.gave || { ...D.GAVE_START }; S1.gaveAan = S1.gaveAan || null; S1.gaveNieuw = []; S1.gaveKocht = S1.gaveKocht || {}; S1.reliek = S1.reliek || {}; S1.beproef = S1.beproef || null; S1.beproefKlaar = S1.beproefKlaar || {}; S1.jaar = S1.jaar || 0; S1.ring = S1.ring || {}; if (S1.kern == null) S1.kern = S1.jaar; S1.kernUit = S1.kernUit || 0; S1.bronwerk = S1.bronwerk || { t: 0, in: {} };
   E.RK.forEach(k => S1.r[k] = S1.r[k] || 0); E.BK.forEach(b => { S1.n[b] = S1.n[b] || 0; S1.fase[b] = S1.fase[b] || 1; });
   if (S1.lomV !== 2) { for (const l of Object.values(S1.lom)) l.boom = []; S1.act = {}; S1.lomV = 2; }   // canon-Lomari: nieuwe boom van 5 knopen, punten terug
   return S1;
@@ -495,10 +495,26 @@ function jaarHTML() {
   const eff = x => `Nova bij Hergroei +${Math.round(J.nova * x * 100)}%, alle productie +${Math.round(J.prod * x * 100)}%`;
   let h = `<div class="kaart hg"><h2>Jaarringen</h2>${r ? `<p class="groot">${r} ${r === 1 ? 'ring' : 'ringen'}: ${eff(r)}.</p>` : ''}
     <p>Een Jaarring zet de oude boom een ring dikker. Nova en de hele Sterrenstam gaan terug naar nul en het dorp begint opnieuw. De ringen blijven voor altijd, net als prestaties, de Lomari, relieken, het Bronwerk, De oude bron en Beproevingen.</p>`;
-  if (!kan) return h + '<p class="nb">Een nieuwe Jaarring kan zodra de hele Sterrenstam weer gegroeid is.</p></div>';
+  if (!kan) return h + '<p class="nb">Een nieuwe Jaarring kan zodra de hele Sterrenstam weer gegroeid is.</p></div>' + ringHTML();
   h += n ? `<p>Nu levert een Jaarring <b>${n} ${n === 1 ? 'ring' : 'ringen'}</b> op (${S.nova} Nova). Daarna: ${eff(r + n)}.</p><button class="knop" data-jaar="1">Jaarring</button>`
          : `<p class="nb">Voor de eerste ring heb je ${J.per} Nova nodig.</p>`;
-  return h + `<p class="nb">Ringen = √(Nova / ${J.per}), naar beneden afgerond. Meer Nova verzamelen voor je ringt, levert meer ringen op.</p></div>`;
+  return h + `<p class="nb">Ringen = √(Nova / ${J.per}), naar beneden afgerond. Meer Nova verzamelen voor je ringt, levert meer ringen op.</p></div>` + ringHTML();
+}
+// Ringmijlpalen en Ringboom (Kernhout)
+function ringHTML() {
+  const r = S.jaar || 0, vrij = E.kernVrij(S);
+  let h = `<div class="kaart"><h2>Ringmijlpalen</h2><p class="nb">Bij deze aantallen ringen krijg je iets voor altijd.</p>`
+    + D.RINGMIJL.map(x => `<div class="up${r >= x.r ? ' heb' : ' slot'}"><div><h3>${x.r} ${x.r === 1 ? 'ring' : 'ringen'}: ${x.naam}</h3><p>${x.tekst}</p></div><p class="eis">${r >= x.r ? 'Bereikt' : `nog ${x.r - r}`}</p></div>`).join('') + '</div>';
+  h += `<h2 class="cat"><span>✦</span>De Ringboom</h2><p class="intro">${vrij} Kernhout vrij · elke nieuwe ring geeft ${r >= D.KERN_DUBBEL ? 2 : 1} Kernhout. Kernhout en de Ringboom blijven altijd.</p>`;
+  for (const t of [...new Set(D.RINGBOOM.map(s => s.tak))]) {
+    h += `<h3 class="tak">${t}</h3>` + D.RINGBOOM.filter(s => s.tak === t).map(s => {
+      const heb = S.ring?.[s.id], eis = s.eis && !S.ring?.[s.eis];
+      return `<div class="up${heb ? ' heb' : eis ? ' slot' : ''}"><div><h3>${s.naam}</h3><p>${s.tekst}</p>
+        <p class="eis">${heb ? 'Gegroeid' : eis ? 'Vereist: ' + D.RINGBOOM.find(x => x.id === s.eis).naam : s.k + ' Kernhout'}</p></div>
+        ${heb || eis ? '' : `<button class="knop" data-ring="${s.id}" ${vrij < s.k ? 'disabled' : ''}>Laat groeien</button>`}</div>`;
+    }).join('');
+  }
+  return h;
 }
 function beproefHTML(klaar) {
   const B0 = D.BEPROEF, nu = S.beproef;
@@ -529,10 +545,10 @@ function paneelStam() {
   const takken = [...new Set(D.STAR.map(s => s.tak))];
   for (const t of takken) {
     h += `<h3 class="tak">${t}</h3>` + D.STAR.filter(s => s.tak === t).map(s => {
-      const heb = S.star[s.id], eis = s.eis && !S.star[s.eis];
+      const heb = S.star[s.id], eis = s.eis && !S.star[s.eis], k = E.starKost(S, s);
       return `<div class="up${heb ? ' heb' : eis ? ' slot' : ''}"><div><h3>${s.naam}</h3><p>${s.tekst}</p>
-        <p class="eis">${heb ? 'Gegroeid' : eis ? 'Vereist: ' + D.STAR.find(x => x.id === s.eis).naam : s.k + ' Nova'}</p></div>
-        ${heb || eis ? '' : `<button class="knop" data-star="${s.id}" ${vrij < s.k ? 'disabled' : ''}>Laat groeien</button>`}</div>`;
+        <p class="eis">${heb ? 'Gegroeid' : eis ? 'Vereist: ' + D.STAR.find(x => x.id === s.eis).naam : k + ' Nova' + (k < s.k ? ` <s>${s.k}</s>` : '')}</p></div>
+        ${heb || eis ? '' : `<button class="knop" data-star="${s.id}" ${vrij < k ? 'disabled' : ''}>Laat groeien</button>`}</div>`;
     }).join('');
   }
   return h;
@@ -677,7 +693,7 @@ function paneelInstel() {
 function maakSig() {
   return JSON.stringify([tab, sel, modus, gview, tab === 'prest' ? S.tel : 0, S.dag?.doelen.map(d => d.op).join(), S.week?.op, S.kennis, S.n, S.fase, S.open, Object.keys(S.up).length, S.magie, S.amb, !!S.gaveAan, S.star, S.nova, S.novaUit,
     E.achAantal(S), E.hergroeiKlaar(S), GIDS.findIndex(g => !g.klaar()), S.instel.gidsUit, D.U.filter(u => E.eisOk(S, u.eis)).length,
-    Object.entries(S.lom).map(([k, l]) => k + (l.d || '') + l.band + (l.reis > 0) + (l.tocht?.soort || '') + (l.tocht?.gids ? 'g' : '')).join(), S.reliek, S.gloed, S.gids, E.opTocht(S).length, S.bronwerk, S.beproef, S.beproefKlaar, S.jaar, S.vondsten.length, E.mods(S).verbanden.join(), S.geb.map(g => g.k).join(), E.isNacht(S), S.bouw.map(x => x.b).join(), S.rune, Object.values(S.lom).map(l => (l.boom || []).length).join()]);
+    Object.entries(S.lom).map(([k, l]) => k + (l.d || '') + l.band + (l.reis > 0) + (l.tocht?.soort || '') + (l.tocht?.gids ? 'g' : '')).join(), S.reliek, S.gloed, S.gids, E.opTocht(S).length, S.bronwerk, S.beproef, S.beproefKlaar, S.jaar, S.ring, S.kern, S.vondsten.length, E.mods(S).verbanden.join(), S.geb.map(g => g.k).join(), E.isNacht(S), S.bouw.map(x => x.b).join(), S.rune, Object.values(S.lom).map(l => (l.boom || []).length).join()]);
 }
 function render() {
   sig = maakSig();
@@ -767,9 +783,9 @@ function doelLater(m, R) {
   const dicht = Object.keys(D.DISTRICTS).filter(d => !S.open.includes(d)).map(d => [d, wachtTijd(D.DISTRICTS[d].open, R)]).sort((a, b) => (a[1] ?? 1e15) - (b[1] ?? 1e15))[0];
   if (dicht) return { tekst: `Open ${dicht[0]}`, over: dicht[1], ga: dicht[0] };
   const gebied = Object.keys(D.GEBIEDEN).find(g => !S.open.includes(g));
-  if (gebied) { const s = D.STAR.find(x => x.id === D.GEBIEDEN[gebied].star);
-    if (S.nova - S.novaUit >= s.k) return { tekst: `Open ${gebied} in de Sterrenstam`, tab: 'stam' };
-    if (E.hergroeiKlaar(S)) return { tekst: `Hergroei: ${gebied} kost ${s.k} Nova (vrij: ${S.nova - S.novaUit})`, tab: 'stam' }; }
+  if (gebied) { const s = D.STAR.find(x => x.id === D.GEBIEDEN[gebied].star), sk = E.starKost(S, s);
+    if (S.nova - S.novaUit >= sk) return { tekst: `Open ${gebied} in de Sterrenstam`, tab: 'stam' };
+    if (E.hergroeiKlaar(S)) return { tekst: `Hergroei: ${gebied} kost ${sk} Nova (vrij: ${S.nova - S.novaUit})`, tab: 'stam' }; }
   if (!E.hergroeiKlaar(S)) { const net = R.prod.energie - R.use.energie; return { tekst: `Flohara-energie voor de Hergroei${gebied ? `, dan ${gebied}` : ''}`, over: net > 0 ? (BAL.hergroeiEnergie - S.energieTot) / net : null, tab: 'stam' }; }
   const t = novaTijd(); return { tekst: 'Volgende Nova', over: t.sec, tab: 'stam' };
 }
@@ -963,6 +979,7 @@ $('#paneel').addEventListener('click', e => {
   else if (d.kennis) { if (E.koopKennis(S, d.kennis)) { klank('upgrade'); after(); } }
   else if (d.amb) { if (E.koopAmb(S, d.amb)) { klank('upgrade'); after(); } }
   else if (d.star) { if (E.koopStar(S, d.star)) { klank('upgrade'); after(); } }
+  else if (d.ring) { if (E.koopRing(S, d.ring)) { klank('upgrade'); after(); } }
   else if (d.vondst) { const r = E.kiesVondst(S, +d.vondst, d.keuze); if (r?.bonus) toast(`Blijvend +1% ${RES[r.bonus].naam.toLowerCase()}`); else if (r) toast('Buit binnengehaald'); after(); }
   else if (d.beproef) {
     const x = D.BEPROEF[d.beproef], n = E.novaWacht(S);
@@ -971,7 +988,7 @@ $('#paneel').addEventListener('click', e => {
   }
   else if (d.jaar) {
     const n = E.jaarWacht(S);
-    dialoog('Jaarring', `<p>Je krijgt <b>${n} ${n === 1 ? 'ring' : 'ringen'}</b>. Je ${S.nova} Nova en de hele Sterrenstam gaan terug naar nul, en het dorp begint opnieuw.</p><p>Elke ring geeft voor altijd +${Math.round(D.JAAR.nova * 100)}% Nova bij Hergroei en +${Math.round(D.JAAR.prod * 100)}% op alle productie.</p>`,
+    dialoog('Jaarring', `<p>Je krijgt <b>${n} ${n === 1 ? 'ring' : 'ringen'}</b>. Je ${S.nova} Nova en de hele Sterrenstam gaan terug naar nul, en het dorp begint opnieuw.</p><p>Elke ring geeft voor altijd +${Math.round(D.JAAR.nova * 100)}% Nova bij Hergroei en +${Math.round(D.JAAR.prod * 100)}% op alle productie, plus Kernhout voor de Ringboom.</p>`,
       'Zet de Jaarring', () => { klank('fase'); S = E.jaarring(S); sel = 'Takelom'; tab = 'stam'; after(); toast(`Jaarring: ${S.jaar} ${S.jaar === 1 ? 'ring' : 'ringen'}`); });
   }
   else if (d.beproefstop) {

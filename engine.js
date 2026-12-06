@@ -16,13 +16,15 @@ window.ENGINE = (() => {
       lom: prev ? prev.lom || {} : {}, ooit: prev ? prev.ooit || {} : {}, vondsten: [], vondstTot: prev ? prev.vondstTot || 0 : 0,
       vondstBonus: prev ? prev.vondstBonus || {} : {}, vondstT: 0, lichtT: 0, bol: null, gebeurtenissen: prev ? prev.gebeurtenissen || 0 : 0, tikken: prev ? prev.tikken || 0 : 0,
       klok: prev ? prev.klok || 0 : 0, geb: [], gebT: 0, bouw: [], bouwKlaar: [], rune: prev?.zegel ? Object.fromEntries(Object.keys(prev.zegel).filter(b => prev.rune?.[b]).map(b => [b, prev.rune[b]])) : {}, zegel: prev ? { ...(prev.zegel || {}) } : {}, act: {},
-      reliek: prev ? prev.reliek || {} : {}, jaar: prev ? prev.jaar || 0 : 0, beproef: prev?.beproefVolgende || null, beproefKlaar: prev ? prev.beproefKlaar || {} : {}, bronwerk: prev?.bronwerk ? { t: prev.bronwerk.t || 0, in: { ...(prev.bronwerk.in || {}) } } : { t: 0, in: {} }, tel: prev ? prev.tel || {} : {}, dag: prev ? prev.dag || null : null, week: prev ? prev.week || null : null, reeks: prev ? prev.reeks || null : null, gave: prev ? prev.gave || {} : { ...D.GAVE_START }, gaveAan: prev ? prev.gaveAan || null : null, gaveNieuw: [], gaveKocht: {},
+      reliek: prev ? prev.reliek || {} : {}, jaar: prev ? prev.jaar || 0 : 0, ring: prev ? { ...(prev.ring || {}) } : {}, kern: prev ? prev.kern || 0 : 0, kernUit: prev ? prev.kernUit || 0 : 0, beproef: prev?.beproefVolgende || null, beproefKlaar: prev ? prev.beproefKlaar || {} : {}, bronwerk: prev?.bronwerk ? { t: prev.bronwerk.t || 0, in: { ...(prev.bronwerk.in || {}) } } : { t: 0, in: {} }, tel: prev ? prev.tel || {} : {}, dag: prev ? prev.dag || null : null, week: prev ? prev.week || null : null, reeks: prev ? prev.reeks || null : null, gave: prev ? prev.gave || {} : { ...D.GAVE_START }, gaveAan: prev ? prev.gaveAan || null : null, gaveNieuw: [], gaveKocht: {},
     };
     RK.forEach(k => S.r[k] = 0); BK.forEach(b => { S.n[b] = 0; S.fase[b] = 1; });
     S.r.hout = 30; S.r.voedsel = 150; S.n.bessen = 1;
     const m = mods(S);
     for (const [k, v] of Object.entries(m.start)) S.r[k] += v;
     m.startOpen.forEach(d => S.open.includes(d) || S.open.push(d));
+    for (const x of m.startFase) BK.forEach(b => { if (B[b].d === x.d && (B[b].p || B[b].bed)) S.fase[b] = Math.max(S.fase[b], x.f); });
+    if (prev) for (const id of m.startGave) geefGave(S, id);
     for (const id in S.lom) { const l = S.lom[id]; l.reis = 0; if (l.d && !S.open.includes(l.d)) l.d = null; }
     if (prev?.n?.oudebron) { S.n.oudebron = 1; S.fase.oudebron = Math.min(5, (prev.fase.oudebron || 1) + 1); }   // De oude bron blijft en groeit
     return S;
@@ -69,6 +71,7 @@ window.ENGINE = (() => {
   }
   // Alle effecten samengevoegd: upgrades, Sterrenstam, prestaties, vondsten, Lomari, Verbanden
   // Loopt deze Beproeving (of De lange winter, die Lange nacht en Losse draden samen is)?
+  const ringFx = S => [...D.RINGMIJL.filter(x => (S.jaar || 0) >= x.r), ...D.RINGBOOM.filter(x => S.ring?.[x.id])].flatMap(x => x.fx);
   const bep = (S, id) => S.beproef === id || (S.beproef === 'winter' && (id === 'nacht' || id === 'verband'));
   function mods(S) {
     const m = { res: {}, dist: {}, kost: 1, opslag: 1, onderhoud: 1, bed: {}, brug: .04, perDistrict: 0,
@@ -76,7 +79,7 @@ window.ENGINE = (() => {
       verzamel: 1, capD: {}, capRes: {}, kostRes: {}, faseHoog: 1, ketenIn: 1, upKost: 1, offlineEff: 0, tev: {}, drukte: 0,
       verbandPlus: 0, verbind: 0, vondst: 0, vondstX: 1, licht: 0, lichtDuur: 1, lichtX: 1, reis: 1, rivier: false, novaX: 1,
       magieE: 1, offlineEnergie: 1, veyra: false, verbanden: [], tikX: 1, alles: 1, nachtTik: 1, lichtVaak: 1, gaveDuur: 1, bedX: 1, doelPlus: 0, tocht: 0, tikRes: [], ritme: false, tikLomari: 0, tikSec: BAL.verzamelSec, mandSec: 10, stevig: 1, autoKost: 1, nachtBolX: 1,
-      herstel: 1, resD: {}, reliekX: 1, tochtX: 1, verbindX: 1, steenKeten: 1, vondstOri: 0, gebKans: 1, gebKansT: {}, geenGeb: {}, nacht: 0, nachtTev: 0, tevHerstel: 1, schild: false, voorhoede: false, geenNacht: false, bouwX: 1, bouwD: {}, runeKost: 1, tochtBuit: 1, ambKost: 1, openWegen: false, ketenPlant: 1, tevAlle: 0, helpPer: 0, helpMax: 0, hongerF: .5, offlineMax: BAL.offlineMax };
+      herstel: 1, resD: {}, reliekX: 1, tochtX: 1, verbindX: 1, steenKeten: 1, vondstOri: 0, gebKans: 1, gebKansT: {}, geenGeb: {}, nacht: 0, nachtTev: 0, tevHerstel: 1, schild: false, voorhoede: false, geenNacht: false, bouwX: 1, bouwD: {}, runeKost: 1, tochtBuit: 1, ambKost: 1, openWegen: false, ketenPlant: 1, tevAlle: 0, helpPer: 0, helpMax: 0, hongerF: .5, offlineMax: BAL.offlineMax, startFase: [], starHalf: 0, startGave: [], beproefS: 1, starKost: 1 };
     const zet = (e, s = 1) => {               // s = sterkte (1 of 0,4); vermenigvuldigers schalen als 1 + (x−1)·s
       const sx = x => 1 + (x - 1) * s;
       if (e.t === 'prod') { if (e.res) m.res[e.res] = (m.res[e.res] || 1) * sx(e.x); else m.dist[e.d] = (m.dist[e.d] || 1) * sx(e.x); }
@@ -155,13 +158,19 @@ window.ENGINE = (() => {
       else if (e.t === 'resD') m.resD[e.d + ':' + e.res] = (m.resD[e.d + ':' + e.res] || 1) * e.x;
       else if (e.t === 'reliekX') m.reliekX *= e.x;
       else if (e.t === 'tochtX') m.tochtX *= e.x;
+      else if (e.t === 'startFase') m.startFase.push(e);
+      else if (e.t === 'starHalf') m.starHalf += e.n;
+      else if (e.t === 'startGave') m.startGave.push(e.id);
+      else if (e.t === 'beproefS') m.beproefS *= e.x;
+      else if (e.t === 'starKost') m.starKost *= e.x;
       else if (e.t === 'verbindX') m.verbindX *= e.x;
       else if (e.t === 'steenKeten') m.steenKeten *= e.x;
       else if (e.t === 'vondstOri') m.vondstOri += e.plus;
       else if (e.t === 'bouwD') m.bouwD[e.d] = (m.bouwD[e.d] || 1) * sx(e.x);
     };
     const ids = [...Object.keys(S.up).filter(k => S.up[k]), ...(bep(S, 'stam') ? [] : Object.keys(S.star).filter(k => S.star[k]))];
-    for (const id in S.beproefKlaar || {}) for (const e of D.BEPROEF[id].fx) zet(e);   // Beloningen van Beproevingen
+    for (const e of ringFx(S)) zet(e);   // Jaarringen: mijlpalen en Ringboom
+    for (const id in S.beproefKlaar || {}) for (const e of D.BEPROEF[id].fx) zet(e, m.beproefS);   // Beloningen van Beproevingen
     for (const [k, t] of Object.entries(S.kennis || {})) if (t > 0 && D.KENNIS[k]) zet(D.KENNIS[k].fx(t));   // Woudkennis
     const geenGaven = bep(S, 'lomari');
     for (const id of ids) for (const e of fx(id)) if (!e.als || plek(S, e.als[0]) === e.als[1]) zet(e);   // als = [Lomari, district]: werkt alleen zolang die Lomari daar staat
@@ -782,7 +791,8 @@ window.ENGINE = (() => {
   const jaarWacht = S => jaarKlaar(S) ? D.jaarFormule(S.nova) : 0;
   function jaarring(S) {
     const n = jaarWacht(S); if (n < 1) return null;
-    const T = nieuw({ ...S, nova: 0, novaUit: 0, star: {}, jaar: (S.jaar || 0) + n, runs: S.runs + 1, beproefVolgende: null });
+    let kern = 0; for (let i = (S.jaar || 0) + 1; i <= (S.jaar || 0) + n; i++) kern += i >= D.KERN_DUBBEL ? 2 : 1;   // Kernhout per nieuwe ring
+    const T = nieuw({ ...S, nova: 0, novaUit: 0, star: {}, jaar: (S.jaar || 0) + n, kern: (S.kern || 0) + kern, runs: S.runs + 1, beproefVolgende: null });
     for (let i = 0; i < 2; i++) geefGave(T, 'woud'); T.gaveNieuw = []; return T;
   }
   function hergroei(S, beproef = null) {
@@ -792,10 +802,23 @@ window.ENGINE = (() => {
     const volgende = beproef && beproefKan(S, beproef) ? beproef : null;
     const T = nieuw({ ...S, nova: S.nova + n, runs: S.runs + 1, beproefKlaar: klaar, beproefVolgende: volgende }); for (let i = 0; i < 2; i++) geefGave(T, 'woud'); T.gaveNieuw = []; return T;
   }
+  // Sterrenstam-prijs: Ringzaad maakt goedkoper; mijlpaal Bekend pad halveert de eerste knopen na een Jaarring
+  function starKost(S, s, m = mods(S)) {
+    const half = Object.values(S.star).filter(Boolean).length < m.starHalf ? .5 : 1;
+    return Math.max(1, Math.ceil(s.k * m.starKost * half));
+  }
+  // Ringboom: knopen kopen met Kernhout
+  const kernVrij = S => (S.kern || 0) - (S.kernUit || 0);
+  function koopRing(S, id) {
+    const s = D.RINGBOOM.find(x => x.id === id); S.ring = S.ring || {};
+    if (!s || S.ring[id] || (s.eis && !S.ring[s.eis]) || kernVrij(S) < s.k) return false;
+    S.kernUit = (S.kernUit || 0) + s.k; S.ring[id] = true; return true;
+  }
   function koopStar(S, id) {
     const s = D.STAR.find(x => x.id === id);
-    if (S.star[id] || (s.eis && !S.star[s.eis]) || S.nova - S.novaUit < s.k) return false;
-    S.novaUit += s.k; S.star[id] = true;
+    const k = starKost(S, s);
+    if (S.star[id] || (s.eis && !S.star[s.eis]) || S.nova - S.novaUit < k) return false;
+    S.novaUit += k; S.star[id] = true;
     for (const e of s.fx) if (e.t === 'startOpen' && !S.open.includes(e.d)) S.open.push(e.d);   // gebied direct open
     return true;
   }
@@ -828,7 +851,7 @@ window.ENGINE = (() => {
     novaW, bonusLijst: S => bonusLijst(S), magieOpen, koopMagie, ambMax, ambTrede, ambOpen, ambKost, koopAmb, verzamel, automatiseer, autoAan, stats, checkAch, hergroeiKlaar, novaWacht, hergroei, koopStar, offline,
     waardeRate, perStuk, tikWaarde, offlineInfo: S => { const m = mods(S); return { rend: Math.min(m.offlineMax, BAL.offlineRendement + m.offlineEff), limiet: Math.min(24, m.offline), manden: !!(m.nachtmanden && autoAan(S, 'verzamel', m)) }; }, globaal: S => globaal(S, mods(S)), bedden: S => bedden(S, mods(S)), banen, totaal, achAantal,
     lomDef, lomDelen, plek, wijs, lomTick, kiesVondst, vangBol, xpNodig, eisLomOk: (S, e) => eisLomOk(S, e, mods(S)), eisLomTekst,
-    jaarKlaar, jaarWacht, jaarring, beproefOpen, beproefKan, slotOpen, bronwerkOpen, leg, actKan, gebruik, doorbreekKan, doorbreek, opTocht, tochtKan: (S, id) => tochtKan(S, id), stuur,
+    jaarKlaar, jaarWacht, jaarring, starKost, kernVrij, koopRing, beproefOpen, beproefKan, slotOpen, bronwerkOpen, leg, actKan, gebruik, doorbreekKan, doorbreek, opTocht, tochtKan: (S, id) => tochtKan(S, id), stuur,
     runeKost: (S, r) => runeKost(S, r, mods(S)), zetRune, zegelKost, zegelKan, zegel, zichtKost, nevelzicht, badKost, badKan, nevelbad, gidsKost, gidsKan, gids, kernKost, kernKan, harskern, gloedMax, gloedX, offer, punten, boomKan, koopKnoop,
     wereld, help, dagInfo, isNacht, bouwBezig, bouwTijd: (S, b) => bouwTijd(S, b, mods(S)), helpBouw,
     tevredenheid: (S, d) => tevredenheid(S, d, mods(S)), verbindingen, verbandActief: (S, v) => { const m = mods(S); return m.verbanden.includes(v.id); }, inDistrict };
