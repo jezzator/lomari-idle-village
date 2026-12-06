@@ -43,6 +43,7 @@ const akKnop = (k, attr, label, onder = '') => `<span class="akw"><button class=
 function navSel() { const n = ladeOpen ? NAV[tab] : 'dorp'; $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === n)); }
 
 // ---------- state ----------
+let minOud = {}, minToast = {};
 let flits = null, faseMoment = null, testUit = '', testBezig = false, S, tab = 'dorp', sel = 'Takelom', modus = 1, sig = '', melding = [];
 function laad() {
   try { const x = JSON.parse(localStorage.getItem(SLEUTEL)); if (x && x.v === 1) return herstel(x); } catch (e) {}
@@ -115,12 +116,16 @@ function grOverzicht(aan) {
 function balk() {
   const m = E.mods(S), R = E.rates(S, m);
   if (!$('#res').children.length) $('#res').innerHTML = GR.gewoon.map(k => `<button class="gt" data-res="${k}" aria-label="${RES[k].naam}: waar komt het vandaan?"><span>${grIco(k)}<b></b></span></button>`).join('');
-  let schatNieuw = false;
+  let schatNieuw = false, tekort = null;
   for (const k of E.RK) {
     const c = E.cap(S, k, R), net = R.prod[k] - R.use[k], vol = S.r[k] >= c * .999, bijna = S.r[k] >= c * .9;
     if (RES[k].zeldzaam) { const h = Math.floor(S.r[k]); if (schatOud[k] !== undefined && h > schatOud[k]) schatNieuw = true; schatOud[k] = h; }
     const el = $(`#res [data-res="${k}"]`);
-    if (el) { el.classList.toggle('vol', vol); el.querySelector('b').textContent = fmt(S.r[k]); el.title = `${RES[k].naam}: ${fmt(S.r[k])} / ${fmt(c)} · ${net >= 0 ? '+' : ''}${fmtR(net)}/s`; }
+    const daalt = net < -1e-9 && S.r[k] > 0;
+    if (daalt && (!tekort || S.r[k] / -net < tekort.sec)) tekort = { k, net, sec: S.r[k] / -net };
+    if (daalt && !minOud[k] && Date.now() - (minToast[k] || 0) > 6e5 && minOud[k] !== undefined) { minToast[k] = Date.now(); toast(`Let op: ${RES[k].naam.toLowerCase()} gaat in de min (${fmtR(net)}/s)`); }
+    minOud[k] = !!daalt;
+    if (el) { el.classList.toggle('vol', vol); el.classList.toggle('min', daalt); el.querySelector('b').textContent = fmt(S.r[k]); el.title = `${RES[k].naam}: ${fmt(S.r[k])} / ${fmt(c)} · ${net >= 0 ? '+' : ''}${fmtR(net)}/s`; }
     if (!grOpen) continue;
     const dicht = grDicht(k), o = $('#grover');
     const kd = o.querySelector(`.gk[data-res="${k}"]`); kd.classList.toggle('dicht', dicht); kd.classList.toggle('vol', vol); o.querySelector(`[data-gv="${k}"]`).textContent = fmt(S.r[k]);
@@ -136,7 +141,9 @@ function balk() {
   if (grOpen) { $('#grover [data-gnova]').textContent = fmt(S.nova || 0); $('#grover [data-gnt]').textContent = [S.nova ? `Nova geeft +${Math.round(S.nova * BAL.novaPct * 100)}% productie` : '', nt].filter(Boolean).join(' · '); }
   const st = `${fmt(R.bed)} bewoners voor ${fmt(R.job)} werkplekken · bemanning ${Math.round(R.staff * 100)}%`;
   $('#bew').textContent = st;
-  $('#hon').hidden = !R.honger;
+  // Waarschuwing: voedseltekort, anders de grondstof die het snelst op is
+  const hon = $('#hon'); hon.hidden = !R.honger && !tekort;
+  hon.textContent = R.honger ? 'Voedseltekort: productie gehalveerd' : tekort ? `${RES[tekort.k].naam} gaat in de min: op over ${kort(tekort.sec)}` : '';
 }
 
 function gebiedKnoppen() {
@@ -712,18 +719,29 @@ function render() {
   ververs();
   const nieuw = oud && $('#paneel').querySelector(anker); if (nieuw) $('#paneel').scrollTop += nieuw.getBoundingClientRect().top - y0;
 }
-let doelTel = 0;
+let doelTel = 0, minNaK = {}, minNa = {}, minNaT = 0;
+// Wat gaat er in de min als je n keer gebouw b bouwt? (productie per seconde vóór en na)
+function minDoorBouw(b, n, m) {
+  const sl = b + ':' + n; if (minNa[sl] !== undefined) return minNa[sl];
+  const R0 = E.rates(S, m); S.n[b] += n; const R1 = E.rates(S, m); S.n[b] -= n;
+  const ks = E.RK.filter(k => { const v = R0.prod[k] - R0.use[k], na = R1.prod[k] - R1.use[k]; return na < -1e-9 && na < v - 1e-9; });
+  minNaK[sl] = ks; const l = ks.map(k => `${RES[k].naam.toLowerCase()} (${fmtR(R1.prod[k] - R1.use[k])}/s)`);
+  return minNa[sl] = l.join(' en ');
+}
 function ververs() {
   if (maakSig() !== sig) return render();
   balk();
   const m = E.mods(S);
+  if (Date.now() - minNaT > 1000) { minNa = {}; minNaT = Date.now(); }
   $$('[data-buy]').forEach(el => {
     const b = el.dataset.buy, n = modus === 'max' ? Math.max(1, E.maxN(S, b, m)) : modus, c = E.kostVanN(S, b, n, m);
     const kp = document.querySelector(`[data-kost="${b}"]`);
     const bt = document.querySelector(`[data-buyt="${b}"]`), zet = t => { if (bt) bt.textContent = t; else el.textContent = t; };
     if (B[b].max && S.n[b] >= B[b].max) { zet('Gebouwd'); el.disabled = true; if (kp) kp.innerHTML = ''; return; }
     const pastNiet = !E.past(S, c, m), kan = E.kan(S, c); zet(pastNiet ? 'Opslag te klein' : !kan ? 'Te weinig' : n > 1 ? n + '×' : ''); el.disabled = pastNiet || !kan;
-    if (kp) kp.innerHTML = kost(c);
+    const w = minDoorBouw(b, n, m);
+    if (kp) kp.innerHTML = kost(c) + (w ? `<span class="kmin">Let op: hierna gaat ${w} in de min</span>` : '');
+    el.title = w ? `Hierna gaat ${w} in de min` : '';
     if (kp && pastNiet) kp.querySelectorAll('.kc').forEach(x => { const v = E.cap(S, x.dataset.r) < +x.dataset.v; x.classList.toggle('vol', v); if (v) x.title = 'Opslag te klein voor deze hoeveelheid'; });
     const kn = document.querySelector(`[data-kostn="${b}"]`); if (kn) kn.textContent = `voor ${n} ${n === 1 ? 'gebouw' : 'gebouwen'}`;
     const bn = document.querySelector(`[data-buyn="${b}"]`); if (bn) bn.textContent = '×' + n;
@@ -971,7 +989,7 @@ $('#paneel').addEventListener('click', e => {
   else if (d.tabGa) { tab = d.tabGa; render(); }
   else if (b.id === 'gidsuit') { S.instel.gidsUit = true; bewaar(); render(); }
   else if (d.modus) { modus = d.modus === 'max' ? 'max' : +d.modus; render(); }
-  else if (d.buy) { const n = modus === 'max' ? Math.max(1, E.maxN(S, d.buy)) : modus; if (E.koop(S, d.buy, n)) { flits = d.buy; E.tel(S, 'koop', n); klank('koop'); after(); } }
+  else if (d.buy) { const n = modus === 'max' ? Math.max(1, E.maxN(S, d.buy)) : modus; const w = minDoorBouw(d.buy, n, E.mods(S)); if (E.koop(S, d.buy, n)) { if (w) { toast(`Let op: door ${B[d.buy].naam} gaat ${w} in de min`); for (const k of minNaK[d.buy + ':' + n] || []) minToast[k] = Date.now(); }; flits = d.buy; E.tel(S, 'koop', n); klank('koop'); after(); } }
   else if (d.fase) { if (E.groei(S, d.fase)) { flits = d.fase; const x = S.bouw.find(x => x.b === d.fase); toast(x ? `Upgrade naar fase ${S.fase[d.fase] + 1} gestart: ${B[d.fase].naam} is klaar over ${duur(x.duur)}` : `${B[d.fase].naam} is geüpgraded naar fase ${S.fase[d.fase]}: ${B[d.fase].bed ? "meer bedden" : "productie ×2"}`); E.tel(S, 'fase'); if (!x) { faseMoment = d.fase; faseFx(d.fase); } else klank('bouw'); after(); } }
   else if (d.open) { if (E.openDistrict(S, d.open)) { E.tel(S, 'open'); toast(`${d.open} is open`); after(); } }
   else if (d.up) { if (E.koopUpgrade(S, d.up)) { klank('upgrade'); after(); } }
