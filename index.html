@@ -638,6 +638,8 @@ body.gr-open{overflow:hidden}
 .gchip small{font-size:11px;opacity:.8;font-weight:600}
 .gchip.kan{background:#f4ead0;color:#7a6440;border-color:#d9c48f}
 @media(max-width:380px){.gnaam{font-size:15px}.gup{grid-template-columns:1fr}.gtop{grid-template-columns:1fr 1fr}.ginfo{font-size:12px}}
+/* Verspringen tegengaan: render() zet de schuifpositie zelf terug, de browser hoeft niet bij te sturen */
+#paneel{overflow-anchor:none}
 </style></head><body>
 <header class="top">
   <div class="grb">
