@@ -521,7 +521,17 @@ function ringHTML() {
         ${heb || eis ? '' : `<button class="knop" data-ring="${s.id}" ${vrij < s.k ? 'disabled' : ''}>Laat groeien</button>`}</div>`;
     }).join('');
   }
+  h += `<h3 class="tak">Altijd door</h3><p class="nb">Deze knopen houden nooit op. Elk niveau kost meer Kernhout en blijft voor altijd.</p>` + D.RING_DOOR.map(s => {
+    const n = S.ringLv?.[s.id] || 0, k = D.ringDoorKost(s, n);
+    return `<div class="up"><div><h3>${s.naam} · niveau ${n}</h3><p>${s.per}</p><p class="eis">${k} Kernhout</p></div><button class="knop" data-ringdoor="${s.id}" ${vrij < k ? 'disabled' : ''}>Laat groeien</button></div>`;
+  }).join('');
   return h;
+}
+function starDoorHTML(vrij) {
+  return `<h3 class="tak">Altijd door</h3><p class="nb">Deze knopen houden nooit op. Elk niveau kost meer Nova; bij een Jaarring gaan ze terug naar nul, net als de rest van de Sterrenstam.</p>` + D.STAR_DOOR.map(s => {
+    const n = S.starLv?.[s.id] || 0, k = E.starDoorPrijs(S, s);
+    return `<div class="up"><div><h3>${s.naam} · niveau ${n}</h3><p>${s.per}</p><p class="eis">${k} Nova</p></div><button class="knop" data-stardoor="${s.id}" ${vrij < k ? 'disabled' : ''}>Laat groeien</button></div>`;
+  }).join('');
 }
 function beproefHTML(klaar) {
   const B0 = D.BEPROEF, nu = S.beproef;
@@ -558,7 +568,7 @@ function paneelStam() {
         ${heb || eis ? '' : `<button class="knop" data-star="${s.id}" ${vrij < k ? 'disabled' : ''}>Laat groeien</button>`}</div>`;
     }).join('');
   }
-  return h;
+  return h + starDoorHTML(vrij);
 }
 function vandaag() { return new Date().toLocaleDateString('sv-SE'); }
 function dezeWeek() { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('sv-SE'); }   // maandag van deze week
@@ -1006,6 +1016,8 @@ $('#paneel').addEventListener('click', e => {
   else if (d.amb) { if (E.koopAmb(S, d.amb)) { klank('upgrade'); after(); } }
   else if (d.star) { if (E.koopStar(S, d.star)) { klank('upgrade'); after(); } }
   else if (d.ring) { if (E.koopRing(S, d.ring)) { klank('upgrade'); after(); } }
+  else if (d.stardoor) { if (E.koopStarDoor(S, d.stardoor)) { klank('upgrade'); after(); } }
+  else if (d.ringdoor) { if (E.koopRingDoor(S, d.ringdoor)) { klank('upgrade'); after(); } }
   else if (d.vondst) { const r = E.kiesVondst(S, +d.vondst, d.keuze); if (r?.bonus) toast(`Blijvend +1% ${RES[r.bonus].naam.toLowerCase()}`); else if (r) toast('Buit binnengehaald'); after(); }
   else if (d.beproef) {
     const x = D.BEPROEF[d.beproef], n = E.novaWacht(S);

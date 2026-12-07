@@ -138,6 +138,14 @@ window.DATA = (() => {
     { id: 'rb7', tak: 'Wijde ring',  naam: 'Lange zomer',   tekst: 'Gaven van het woud duren 20% langer', k: 2, eis: 'rb5', fx: [{ t: 'gaveDuur', x: 1.2 }] },
     { id: 'rb8', tak: 'Wijde ring',  naam: 'Ringzaad',      tekst: 'Sterrenstam-knopen kosten 10% minder', k: 3, eis: 'rb6', fx: [{ t: 'starKost', x: .9 }] },
   ];
+  // Doorlopende Ringboom-knopen (7 dec): geen einde, elk niveau kost meer Kernhout (k + stap × niveau). Blijven altijd.
+  const RING_DOOR = [
+    { id: 'rd1', naam: 'Jaarhout',     per: 'Alle productie +10% per niveau',              k: 1, stap: 1, fx: n => [{ t: 'alles', x: 1 + .1 * n }] },
+    { id: 'rd2', naam: 'Ringlicht',    per: 'Nova bij Hergroei +5% per niveau',            k: 2, stap: 1, fx: n => [{ t: 'nova', x: 1 + .05 * n }] },
+    { id: 'rd3', naam: 'Stamgeheugen', per: 'Sterrenstam-knopen 4% goedkoper per niveau (tot −60%)', k: 2, stap: 2, fx: n => [{ t: 'starKost', x: Math.max(.4, .96 ** n) }] },
+    { id: 'rd4', naam: 'Lange adem',   per: 'Offline-opbrengst +5% per niveau, ook boven het plafond', k: 1, stap: 1, fx: n => [{ t: 'offlineEff', plus: .05 * n }, { t: 'offlineMax', plus: .05 * n }] },
+  ];
+  const ringDoorKost = (s, n) => s.k + s.stap * n;
   // Dagelijkse doelen: elke dag (lokale datum) drie kleine opdrachten. Elk voltooid doel: een Groeigave; alle drie: ook een Bloeigave.
   // n = hoeveel; kan = alleen kiezen als het die dag haalbaar is.
   const DOEL_AANTAL = 3;
@@ -534,5 +542,13 @@ window.DATA = (() => {
     { id: 'wg4', tak: 'Woudgeheugen', extra: true, naam: 'Vergeten lied', tekst: '+2 magische upgrades', k: 100, eis: 'wg3', fx: [{ t: 'magieMax', plus: 2 }] },
   ];
 
-  return { PRODUCT, plankF, onderdeelF, gepolijstF, mechanismeF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, RINGMIJL, KERN_DUBBEL, RINGBOOM, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
+  // Doorlopende Sterrenstam-knopen (7 dec): geen einde, elk niveau kost ×groei meer Nova. Gaan bij een Jaarring terug naar nul.
+  const STAR_DOOR = [
+    { id: 'sd1', naam: 'Altijd groeien', per: 'Alle productie +5% per niveau',           k: 20, groei: 1.4, fx: n => [{ t: 'alles', x: 1 + .05 * n }] },
+    { id: 'sd2', naam: 'Sterrenstof',    per: 'Nova bij Hergroei +3% per niveau',        k: 30, groei: 1.5, fx: n => [{ t: 'nova', x: 1 + .03 * n }] },
+    { id: 'sd3', naam: 'Lichte lasten',  per: 'Alle bouwprijzen 3% lager per niveau (tot −50%)', k: 25, groei: 1.45, fx: n => [{ t: 'kost', x: Math.max(.5, .97 ** n) }] },
+    { id: 'sd4', naam: 'Stille groei',   per: 'Offline-opbrengst +4% per niveau, ook boven het plafond', k: 20, groei: 1.4, fx: n => [{ t: 'offlineEff', plus: .04 * n }, { t: 'offlineMax', plus: .04 * n }] },
+  ];
+  const starDoorKost = (s, n) => Math.ceil(s.k * s.groei ** n);
+  return { STAR_DOOR, starDoorKost, RING_DOOR, ringDoorKost, PRODUCT, plankF, onderdeelF, gepolijstF, mechanismeF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, RINGMIJL, KERN_DUBBEL, RINGBOOM, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
 })();

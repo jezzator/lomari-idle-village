@@ -9,14 +9,14 @@ window.ENGINE = (() => {
   function nieuw(prev) {
     const S = {
       v: 1, r: {}, n: {}, fase: {}, open: [...D.START_OPEN], up: {}, magie: 0, amb: {},
-      nova: prev ? prev.nova : 0, novaUit: prev ? prev.novaUit : 0, star: prev ? prev.star : {},
+      nova: prev ? prev.nova : 0, novaUit: prev ? prev.novaUit : 0, star: prev ? prev.star : {}, starLv: prev ? { ...(prev.starLv || {}) } : {},
       ach: prev ? prev.ach : {}, runs: prev ? prev.runs : 0,
       earned: 0, earnedPer: {}, energieTot: 0, houtTot: 0, t: Date.now(), start: prev ? prev.start : Date.now(),
       rondeStart: Date.now(), verzamelT: 0, lomV: 2, instel: prev ? prev.instel : { offlineMelding: true },
       lom: prev ? prev.lom || {} : {}, ooit: prev ? prev.ooit || {} : {}, vondsten: [], vondstTot: prev ? prev.vondstTot || 0 : 0,
       vondstBonus: prev ? prev.vondstBonus || {} : {}, vondstT: 0, lichtT: 0, bol: null, gebeurtenissen: prev ? prev.gebeurtenissen || 0 : 0, tikken: prev ? prev.tikken || 0 : 0,
       klok: prev ? prev.klok || 0 : 0, geb: [], gebT: 0, bouw: [], bouwKlaar: [], rune: prev?.zegel ? Object.fromEntries(Object.keys(prev.zegel).filter(b => prev.rune?.[b]).map(b => [b, prev.rune[b]])) : {}, zegel: prev ? { ...(prev.zegel || {}) } : {}, act: {},
-      reliek: prev ? prev.reliek || {} : {}, jaar: prev ? prev.jaar || 0 : 0, ring: prev ? { ...(prev.ring || {}) } : {}, kern: prev ? prev.kern || 0 : 0, kernUit: prev ? prev.kernUit || 0 : 0, beproef: prev?.beproefVolgende || null, beproefKlaar: prev ? prev.beproefKlaar || {} : {}, bronwerk: prev?.bronwerk ? { t: prev.bronwerk.t || 0, in: { ...(prev.bronwerk.in || {}) } } : { t: 0, in: {} }, tel: prev ? prev.tel || {} : {}, dag: prev ? prev.dag || null : null, week: prev ? prev.week || null : null, reeks: prev ? prev.reeks || null : null, gave: prev ? prev.gave || {} : { ...D.GAVE_START }, gaveAan: prev ? prev.gaveAan || null : null, gaveNieuw: [], gaveKocht: {},
+      reliek: prev ? prev.reliek || {} : {}, jaar: prev ? prev.jaar || 0 : 0, ring: prev ? { ...(prev.ring || {}) } : {}, ringLv: prev ? { ...(prev.ringLv || {}) } : {}, kern: prev ? prev.kern || 0 : 0, kernUit: prev ? prev.kernUit || 0 : 0, beproef: prev?.beproefVolgende || null, beproefKlaar: prev ? prev.beproefKlaar || {} : {}, bronwerk: prev?.bronwerk ? { t: prev.bronwerk.t || 0, in: { ...(prev.bronwerk.in || {}) } } : { t: 0, in: {} }, tel: prev ? prev.tel || {} : {}, dag: prev ? prev.dag || null : null, week: prev ? prev.week || null : null, reeks: prev ? prev.reeks || null : null, gave: prev ? prev.gave || {} : { ...D.GAVE_START }, gaveAan: prev ? prev.gaveAan || null : null, gaveNieuw: [], gaveKocht: {},
     };
     RK.forEach(k => S.r[k] = 0); BK.forEach(b => { S.n[b] = 0; S.fase[b] = 1; });
     S.r.hout = 30; S.r.voedsel = 150; S.n.bessen = 1;
@@ -71,7 +71,9 @@ window.ENGINE = (() => {
   }
   // Alle effecten samengevoegd: upgrades, Sterrenstam, prestaties, vondsten, Lomari, Verbanden
   // Loopt deze Beproeving (of De lange winter, die Lange nacht en Losse draden samen is)?
-  const ringFx = S => [...D.RINGMIJL.filter(x => (S.jaar || 0) >= x.r), ...D.RINGBOOM.filter(x => S.ring?.[x.id])].flatMap(x => x.fx);
+  const ringFx = S => [...D.RINGMIJL.filter(x => (S.jaar || 0) >= x.r), ...D.RINGBOOM.filter(x => S.ring?.[x.id])].flatMap(x => x.fx)
+    .concat(D.RING_DOOR.flatMap(x => S.ringLv?.[x.id] ? x.fx(S.ringLv[x.id]) : []));
+  const starDoorFx = S => D.STAR_DOOR.flatMap(x => S.starLv?.[x.id] ? x.fx(S.starLv[x.id]) : []);
   const bep = (S, id) => S.beproef === id || (S.beproef === 'winter' && (id === 'nacht' || id === 'verband'));
   function mods(S) {
     const m = { res: {}, dist: {}, kost: 1, opslag: 1, onderhoud: 1, bed: {}, brug: .04, perDistrict: 0,
@@ -170,6 +172,7 @@ window.ENGINE = (() => {
     };
     const ids = [...Object.keys(S.up).filter(k => S.up[k]), ...(bep(S, 'stam') ? [] : Object.keys(S.star).filter(k => S.star[k]))];
     for (const e of ringFx(S)) zet(e);   // Jaarringen: mijlpalen en Ringboom
+    if (!bep(S, 'stam')) for (const e of starDoorFx(S)) zet(e);   // doorlopende Sterrenstam-knopen
     for (const id in S.beproefKlaar || {}) for (const e of D.BEPROEF[id].fx) zet(e, m.beproefS);   // Beloningen van Beproevingen
     for (const [k, t] of Object.entries(S.kennis || {})) if (t > 0 && D.KENNIS[k]) zet(D.KENNIS[k].fx(t));   // Woudkennis
     const geenGaven = bep(S, 'lomari');
@@ -792,7 +795,7 @@ window.ENGINE = (() => {
   function jaarring(S) {
     const n = jaarWacht(S); if (n < 1) return null;
     let kern = 0; for (let i = (S.jaar || 0) + 1; i <= (S.jaar || 0) + n; i++) kern += i >= D.KERN_DUBBEL ? 2 : 1;   // Kernhout per nieuwe ring
-    const T = nieuw({ ...S, nova: 0, novaUit: 0, star: {}, jaar: (S.jaar || 0) + n, kern: (S.kern || 0) + kern, runs: S.runs + 1, beproefVolgende: null });
+    const T = nieuw({ ...S, nova: 0, novaUit: 0, star: {}, starLv: {}, jaar: (S.jaar || 0) + n, kern: (S.kern || 0) + kern, runs: S.runs + 1, beproefVolgende: null });
     for (let i = 0; i < 2; i++) geefGave(T, 'woud'); T.gaveNieuw = []; return T;
   }
   function hergroei(S, beproef = null) {
@@ -813,6 +816,19 @@ window.ENGINE = (() => {
     const s = D.RINGBOOM.find(x => x.id === id); S.ring = S.ring || {};
     if (!s || S.ring[id] || (s.eis && !S.ring[s.eis]) || kernVrij(S) < s.k) return false;
     S.kernUit = (S.kernUit || 0) + s.k; S.ring[id] = true; return true;
+  }
+  // Doorlopende knopen: geen einde, elk niveau duurder
+  const starDoorPrijs = (S, s, m = mods(S)) => Math.max(1, Math.ceil(D.starDoorKost(s, S.starLv?.[s.id] || 0) * m.starKost));
+  function koopStarDoor(S, id) {
+    const s = D.STAR_DOOR.find(x => x.id === id), k = s && starDoorPrijs(S, s);
+    if (!s || S.nova - S.novaUit < k) return false;
+    S.starLv = S.starLv || {}; S.novaUit += k; S.starLv[id] = (S.starLv[id] || 0) + 1; return true;
+  }
+  function koopRingDoor(S, id) {
+    const s = D.RING_DOOR.find(x => x.id === id); if (!s) return false;
+    S.ringLv = S.ringLv || {}; const k = D.ringDoorKost(s, S.ringLv[id] || 0);
+    if (kernVrij(S) < k) return false;
+    S.kernUit = (S.kernUit || 0) + k; S.ringLv[id] = (S.ringLv[id] || 0) + 1; return true;
   }
   function koopStar(S, id) {
     const s = D.STAR.find(x => x.id === id);
@@ -851,7 +867,7 @@ window.ENGINE = (() => {
     novaW, bonusLijst: S => bonusLijst(S), magieOpen, koopMagie, ambMax, ambTrede, ambOpen, ambKost, koopAmb, verzamel, automatiseer, autoAan, stats, checkAch, hergroeiKlaar, novaWacht, hergroei, koopStar, offline,
     waardeRate, perStuk, tikWaarde, offlineInfo: S => { const m = mods(S); return { rend: Math.min(m.offlineMax, BAL.offlineRendement + m.offlineEff), limiet: Math.min(24, m.offline), manden: !!(m.nachtmanden && autoAan(S, 'verzamel', m)) }; }, globaal: S => globaal(S, mods(S)), bedden: S => bedden(S, mods(S)), banen, totaal, achAantal,
     lomDef, lomDelen, plek, wijs, lomTick, kiesVondst, vangBol, xpNodig, eisLomOk: (S, e) => eisLomOk(S, e, mods(S)), eisLomTekst,
-    jaarKlaar, jaarWacht, jaarring, starKost, kernVrij, koopRing, beproefOpen, beproefKan, slotOpen, bronwerkOpen, leg, actKan, gebruik, doorbreekKan, doorbreek, opTocht, tochtKan: (S, id) => tochtKan(S, id), stuur,
+    jaarKlaar, jaarWacht, jaarring, starKost, kernVrij, koopRing, starDoorPrijs, koopStarDoor, koopRingDoor, beproefOpen, beproefKan, slotOpen, bronwerkOpen, leg, actKan, gebruik, doorbreekKan, doorbreek, opTocht, tochtKan: (S, id) => tochtKan(S, id), stuur,
     runeKost: (S, r) => runeKost(S, r, mods(S)), zetRune, zegelKost, zegelKan, zegel, zichtKost, nevelzicht, badKost, badKan, nevelbad, gidsKost, gidsKan, gids, kernKost, kernKan, harskern, gloedMax, gloedX, offer, punten, boomKan, koopKnoop,
     wereld, help, dagInfo, isNacht, bouwBezig, bouwTijd: (S, b) => bouwTijd(S, b, mods(S)), helpBouw,
     tevredenheid: (S, d) => tevredenheid(S, d, mods(S)), verbindingen, verbandActief: (S, v) => { const m = mods(S); return m.verbanden.includes(v.id); }, inDistrict };
