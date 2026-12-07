@@ -213,7 +213,7 @@ function paneelDorp() {
     if (hierGeb.length) h += hierGeb.map(g => `<div class="gebk"><span>${GEBICO[g.id]}</span><div><b>${gebTekst(g)}</b><br><small>Nog <span data-gebover="${g.k}"></span></small></div><button class="knop klein" data-help="${g.k}">Help</button></div>`).join('');
     h += `<div class="dinfo">${S.lom.sora ? `<span>Tevredenheid <b>${Math.round(E.tevredenheid(S, d))}%</b></span>` : ''}
       ${hier.length > 2 ? `<span>Drukte: ${hier.length} Lomari</span>` : ''}
-      ${(() => { const t = districtOpbrengst(d); const r = Object.entries(t).filter(([, v]) => v > 0); return r.length ? `<span><b>Maakt nu:</b> ${r.map(([k, v]) => `${ico(k)}${fmtR(v)} ${RES[k].naam.toLowerCase()}/s`).join(' · ')}</span>` : ''; })()}
+      ${(() => { const t = districtOpbrengst(d); const r = Object.entries(t).filter(([, v]) => v > 0); return r.length ? `<span data-vast="opb-${d}"><b>Maakt nu:</b> ${r.map(([k, v]) => `${ico(k)}${fmtR(v)} ${RES[k].naam.toLowerCase()}/s`).join(' · ')}</span>` : ''; })()}
       ${vb.length ? `<span>Verbonden met: ${vb.join(', ')}</span>` : ''}
       ${hier.length ? `<span>Lomari hier: ${hier.map(id => E.lomDef(id).naam).join(', ')}</span>` : ''}</div>`;
   }
@@ -612,7 +612,7 @@ const rsT = (obj, x = 1) => Object.entries(obj).map(([k, v]) => `${fmtR(v * x)} 
 function districtScherm(d) {
   const m = E.mods(S), t = districtOpbrengst(d), r = Object.entries(t).filter(([, v]) => v > 0), hier = E.inDistrict(S, d);
   let h = gvKop(d) + `<div class="tlijf"><div class="tdb"><img src="${ART.districtBeeld(d)}" alt="${d}: alle gebouwen samen" class="tikbaar" data-dbeeld="${d}"></div>`;
-  h += `<div class="tinfo">${r.length ? `<span><b>Maakt nu:</b> ${r.map(([k, v]) => `${ico(k)}${fmtR(v)} ${RES[k].naam.toLowerCase()}/s`).join(' · ')}</span>` : ''}${hier.length ? `<span>Lomari hier: ${hier.map(id => E.lomDef(id).naam).join(', ')}</span>` : ''}</div>`;
+  h += `<div class="tinfo">${r.length ? `<span data-vast="topb"><b>Maakt nu:</b> ${r.map(([k, v]) => `${ico(k)}${fmtR(v)} ${RES[k].naam.toLowerCase()}/s`).join(' · ')}</span>` : ''}${hier.length ? `<span>Lomari hier: ${hier.map(id => E.lomDef(id).naam).join(', ')}</span>` : ''}</div>`;
   h += S.geb.filter(g => g.d === d).map(g => `<div class="gebk"><span>${GEBICO[g.id]}</span><div><b>${gebTekst(g)}</b><br><small>Nog <span data-gebover="${g.k}"></span></small></div><button class="knop klein" data-help="${g.k}">Help</button></div>`).join('');
   h += `<div class="tlint"><span>Gebouwen</span></div><div class="tgeb">`;
   for (const b of GV_GEBOUWEN) {
@@ -783,9 +783,12 @@ function ververs() {
   // Tekst die elke tik verandert mag niet krimpen: anders springt alles eronder (en de schuifpositie) op en neer.
   $$(VAST).forEach(vast);
 }
-const VAST = '.dorpinfo, #doelrij, #paneel #nwaarde, #paneel #wacht, #paneel #etekst, #paneel [data-kost], #paneel [data-actst], #paneel [data-reis], #paneel span[data-tocht], #paneel [data-bouwover], #paneel [data-gebover], #paneel [data-kostn]';
-function vast(el) { const h = el.offsetHeight; if (h > (+el.dataset.mh || 0)) { el.dataset.mh = h; el.style.minHeight = h + 'px'; } }
-addEventListener('resize', () => $$('[data-mh]').forEach(el => { el.removeAttribute('data-mh'); el.style.minHeight = ''; }));
+const VAST = '.dorpinfo, #doelrij, #paneel [data-vast], #paneel #nwaarde, #paneel #wacht, #paneel #etekst, #paneel [data-kost], #paneel [data-actst], #paneel [data-reis], #paneel span[data-tocht], #paneel [data-bouwover], #paneel [data-gebover], #paneel [data-kostn]';
+// data-vast="sleutel": de hoogte blijft ook bewaard als render() het element opnieuw tekent.
+const VM = {};
+function vast(el) { const k = el.dataset.vast, oud = k ? VM[k] || 0 : +el.dataset.mh || 0, h = el.offsetHeight;
+  if (h > oud) { if (k) VM[k] = h; else el.dataset.mh = h; el.style.minHeight = h + 'px'; } else if (k && !el.style.minHeight) el.style.minHeight = oud + 'px'; }
+addEventListener('resize', () => { for (const k in VM) VM[k] = 0; $$('[data-mh], [data-vast]').forEach(el => { el.removeAttribute('data-mh'); el.style.minHeight = ''; }); });
 
 // ---------- Twee doelen (GDD §5): altijd één doel voor nu en één voor later ----------
 function wachtTijd(c, R) {   // seconden tot je deze kosten hebt bij de huidige productie (null = nooit)

@@ -640,6 +640,9 @@ body.gr-open{overflow:hidden}
 @media(max-width:380px){.gnaam{font-size:15px}.gup{grid-template-columns:1fr}.gtop{grid-template-columns:1fr 1fr}.ginfo{font-size:12px}}
 /* Verspringen tegengaan: render() zet de schuifpositie zelf terug, de browser hoeft niet bij te sturen */
 #paneel{overflow-anchor:none}
+/* Ruimte voor "Te weinig" onder de bouwknop houden, ook als er niets staat */
+.akw small[data-buyt]:empty::before{content:"\a0"}
+span[data-vast]{display:block}
 </style></head><body>
 <header class="top">
   <div class="grb">
