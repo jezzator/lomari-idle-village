@@ -835,6 +835,16 @@ $('#doelrij').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 
 // ---------- dialoog en meldingen ----------
 let terug = null;
+function volBeeld(src, alt) {
+  const v = document.createElement('div'); v.className = 'vol'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', alt);
+  v.innerHTML = `<div class="volrol"><img src="${src}" alt="${alt}"></div><div class="volbalk"><button data-vpast>Hele afbeelding</button><span>Veeg om rond te kijken</span><button data-vdicht>Sluiten</button></div>`;
+  const rol = v.querySelector('.volrol'), img = v.querySelector('img'), tip = v.querySelector('span'), pk = v.querySelector('[data-vpast]');
+  const midden = () => { rol.scrollLeft = (rol.scrollWidth - rol.clientWidth) / 2; };
+  img.addEventListener('load', midden);
+  pk.onclick = () => { const p = v.classList.toggle('past'); pk.textContent = p ? 'Groot' : 'Hele afbeelding'; tip.textContent = p ? '' : 'Veeg om rond te kijken'; midden(); };
+  v.querySelector('[data-vdicht]').onclick = () => v.remove();
+  document.body.appendChild(v); if (img.complete) midden();
+}
 function dialoog(titel, html, ja, nee) {
   $('#dt').textContent = titel; $('#db').innerHTML = html; $('#dja').textContent = ja || 'Verder';
   $('#dnee').hidden = !nee; terug = nee; $('#dlg').classList.add('open'); $('#dja').focus();
@@ -979,7 +989,7 @@ $('#paneel').addEventListener('click', e => { const t = e.target.closest('[data-
 $('#paneel').addEventListener('click', e => {
   const gb = e.target.closest('[data-gbeeld]'), db = e.target.closest('[data-dbeeld]');
   if (gb) dialoog(B[gb.dataset.gbeeld].naam, `<img src="${ART.beeldGroot(gb.dataset.gbeeld)}" alt="${B[gb.dataset.gbeeld].naam}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;display:block">`, 'Sluiten');
-  else if (db) dialoog(db.dataset.dbeeld, `<img src="${ART.districtBeeld(db.dataset.dbeeld)}" alt="${db.alt}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;display:block">`, 'Sluiten');
+  else if (db) volBeeld(ART.districtBeeld(db.dataset.dbeeld), db.alt);
 });
 $('#paneel').addEventListener('click', e => { const g = e.target.closest('[data-groot]'); if (g) { const d = E.lomDef(g.dataset.groot); dialoog(d.naam, `<img src="portret/groot/${d.id}.jpg" alt="${d.naam}, thuis in ${d.d}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;display:block">`, 'Sluiten'); } });
 $('#paneel').addEventListener('click', e => {
