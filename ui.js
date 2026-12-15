@@ -836,7 +836,7 @@ $('#doelrij').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 // ---------- dialoog en meldingen ----------
 let terug = null;
 function volBeeld(src, alt) {
-  const v = document.createElement('div'); v.className = 'vol'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', alt);
+  const v = document.createElement('div'); v.className = 'volb'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', alt);
   v.innerHTML = `<div class="volrol"><img src="${src}" alt="${alt}"></div><div class="volbalk"><button data-vpast>Hele afbeelding</button><span>Veeg om rond te kijken</span><button data-vdicht>Sluiten</button></div>`;
   const rol = v.querySelector('.volrol'), img = v.querySelector('img'), tip = v.querySelector('span'), pk = v.querySelector('[data-vpast]');
   const midden = () => { rol.scrollLeft = (rol.scrollWidth - rol.clientWidth) / 2; };
