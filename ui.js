@@ -978,10 +978,10 @@ const GROOT = new Set(['beki', 'brakka', 'droki', 'elomi', 'kavo', 'koro', 'liri
 $('#paneel').addEventListener('click', e => { const t = e.target.closest('[data-upt]'); if (t) { upTab = t.dataset.upt; render(); $('#paneel').scrollTop = 0; } });
 $('#paneel').addEventListener('click', e => {
   const gb = e.target.closest('[data-gbeeld]'), db = e.target.closest('[data-dbeeld]');
-  if (gb) dialoog(B[gb.dataset.gbeeld].naam, `<img src="${ART.beeldGroot(gb.dataset.gbeeld)}" alt="${B[gb.dataset.gbeeld].naam}" style="width:100%;border-radius:12px;display:block">`, 'Sluiten');
-  else if (db) dialoog(db.dataset.dbeeld, `<img src="${ART.districtBeeld(db.dataset.dbeeld)}" alt="${db.alt}" style="width:100%;border-radius:12px;display:block">`, 'Sluiten');
+  if (gb) dialoog(B[gb.dataset.gbeeld].naam, `<img src="${ART.beeldGroot(gb.dataset.gbeeld)}" alt="${B[gb.dataset.gbeeld].naam}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;display:block">`, 'Sluiten');
+  else if (db) dialoog(db.dataset.dbeeld, `<img src="${ART.districtBeeld(db.dataset.dbeeld)}" alt="${db.alt}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;display:block">`, 'Sluiten');
 });
-$('#paneel').addEventListener('click', e => { const g = e.target.closest('[data-groot]'); if (g) { const d = E.lomDef(g.dataset.groot); dialoog(d.naam, `<img src="portret/groot/${d.id}.jpg" alt="${d.naam}, thuis in ${d.d}" style="width:100%;border-radius:12px;display:block">`, 'Sluiten'); } });
+$('#paneel').addEventListener('click', e => { const g = e.target.closest('[data-groot]'); if (g) { const d = E.lomDef(g.dataset.groot); dialoog(d.naam, `<img src="portret/groot/${d.id}.jpg" alt="${d.naam}, thuis in ${d.d}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;display:block">`, 'Sluiten'); } });
 $('#paneel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.act || d.ult) { const id = d.act || d.ult, ult = !!d.ult, r = E.gebruik(S, id, ult); if (r) { const A = LM.ACT[id];
