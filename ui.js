@@ -185,7 +185,7 @@ function hotspots() {
 }
 
 const GIDS = [
-  { tekst: 'Tik een paar keer op Verzamelen onder de plaat. Zo krijg je je eerste hout.', klaar: () => S.tikken >= 3 || S.n.hakplek >= 1 },
+  { tekst: 'Welkom in Mirovan, de wereld van de Lomari. Tik een paar keer op Verzamelen onder de plaat. Zo krijg je je eerste hout.', klaar: () => S.tikken >= 3 || S.n.hakplek >= 1 },
   { tekst: 'Bouw een Houthakkersplek in Takelom. Die maakt vanaf nu elke seconde hout.', d: 'Takelom', klaar: () => S.n.hakplek >= 1 },
   { tekst: 'Bouw Bladplukkers in Lomavii. Bladeren heb je nodig voor woningen.', d: 'Lomavii', klaar: () => S.n.pluk >= 1 },
   { tekst: 'Bouw een Slaapnest in Moloro. Elk gebouw heeft werkers nodig, en die wonen hier.', d: 'Moloro', klaar: () => S.n.nest >= 1 },

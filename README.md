@@ -1,6 +1,6 @@
 # Lomari: Idle Village
 
-Idle-spel in de wereld van de Lomari: bouw het dorp in de zeven districten, zet de 18 Lomari in, en groei verder met Hergroei, Nova en de Sterrenstam.
+Idle-spel in Mirovan, de wereld van de Lomari: bouw het dorp in de zeven districten, zet de 18 Lomari in, en groei verder met Hergroei, Nova en de Sterrenstam.
 
 Dit is een complete web-app (PWA) zonder build-stap. Zet hem online via https, dan kun je hem op je telefoon installeren.
 
