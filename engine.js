@@ -175,7 +175,6 @@ window.ENGINE = (() => {
     if (!bep(S, 'stam')) for (const e of starDoorFx(S)) zet(e);   // doorlopende Sterrenstam-knopen
     for (const id in S.beproefKlaar || {}) for (const e of D.BEPROEF[id].fx) zet(e, m.beproefS);   // Beloningen van Beproevingen
     for (const [k, t] of Object.entries(S.kennis || {})) if (t > 0 && D.KENNIS[k]) zet(D.KENNIS[k].fx(t));   // Woudkennis
-    const geenGaven = bep(S, 'lomari');
     for (const id of ids) for (const e of fx(id)) if (!e.als || plek(S, e.als[0]) === e.als[1]) zet(e);   // als = [Lomari, district]: werkt alleen zolang die Lomari daar staat
     for (const [k, v] of Object.entries(S.vondstBonus || {})) m.res[k] = (m.res[k] || 1) * (1 + v);
     // Rikilari: Uitkijkplatforms zien verborgen plekken, Hangpaden korten de reistijd in

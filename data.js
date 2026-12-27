@@ -30,7 +30,7 @@ window.DATA = (() => {
     onderhoud: 0.012,           // voedsel/s per bewoner
     startBedden: 4,
     faseMax: 8,
-    faseBed: .05,               // woongebouwen (Slaapnest, Familiekamer): elke fase hoger +10% bedden
+    faseBed: .05,               // woongebouwen (Slaapnest, Familiekamer): elke fase hoger +5% bedden
     faseBij: [10, 25, 50, 100, 125, 150, 175], // aantallen voor fase 2..8
     faseKostMult: [8, 40, 200, 1000, 5000, 25000, 100000],
     faseExtra: [{}, { steen: 1, gereedschap: .2 }, { steen: 1, gereedschap: .5 }, { gereedschap: 1, kristal: .05 }, { gereedschap: 1, kristal: .1 }, { gereedschap: 1, kristal: .15 }, { gereedschap: 1, kristal: .2 }],
@@ -323,7 +323,6 @@ window.DATA = (() => {
   // Effecten: {t:'prod', res|d, x} · {t:'kost', x} · {t:'opslag', x} · {t:'onderhoud', x} · {t:'bed', b, plus}
   // {t:'brug', plus} · {t:'perDistrict', plus} · {t:'faseKost', x} · {t:'auto', id} · {t:'offline', uren}
   // {t:'magieMax', plus} · {t:'start', r:{...}} · {t:'startOpen', d} · {t:'faseBij', min}
-  const CAT = { A: 'Productie', B: 'Efficiëntie', C: 'Automatisering', G: 'Offline', F: 'Verzamelen', D: 'Magie', E: 'Gemeenschap' };
   const U = [
     { id: 'bijlen',   cat: 'A', naam: 'Scherpe stenen bijlen',  tekst: 'Hout ×1,5',                        k: { hout: 300 }, eis: { b: ['hakplek', 10] }, fx: [{ t: 'prod', res: 'hout', x: 1.5 }] },
     { id: 'pluk1',    cat: 'A', naam: 'Plukmanden',             tekst: 'Bladeren ×1,5',                    k: { hout: 300, bladeren: 100 }, eis: { b: ['pluk', 10] }, fx: [{ t: 'prod', res: 'bladeren', x: 1.5 }] },
@@ -550,5 +549,5 @@ window.DATA = (() => {
     { id: 'sd4', naam: 'Stille groei',   per: 'Offline-opbrengst +4% per niveau, ook boven het plafond', k: 20, groei: 1.4, fx: n => [{ t: 'offlineEff', plus: .04 * n }, { t: 'offlineMax', plus: .04 * n }] },
   ];
   const starDoorKost = (s, n) => Math.ceil(s.k * s.groei ** n);
-  return { STAR_DOOR, starDoorKost, RING_DOOR, ringDoorKost, PRODUCT, plankF, onderdeelF, gepolijstF, mechanismeF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, RINGMIJL, KERN_DUBBEL, RINGBOOM, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, CAT, U, ROMEIN, ACH, STAR };
+  return { STAR_DOOR, starDoorKost, RING_DOOR, ringDoorKost, PRODUCT, plankF, onderdeelF, gepolijstF, mechanismeF, RIKI, NEVEL, ZEGEL, GIDS, HARSKERN, RELIEK_TOP, GLOED, KENNIS, KENNIS_GROEI, WEEKDOEL, WEEK_NOVA, REEKS_DAGEN, DOEL, DOEL_AANTAL, JAAR, jaarFormule, RINGMIJL, KERN_DUBBEL, RINGBOOM, BEPROEF, BEPROEF_VANAF, BEPROEF_RUNE, BRONWERK, bronwerkKost, TOCHT, RELIEK, RELIEK_MAX, reliekP, INSTR, instrF, GAVE, GAVE_MAX, GAVE_START, GAVE_GEBKANS, GAVE_KOOPGROEI, RUNE, runeGroei, runeFase, GEB, RES, BAL, novaFormule, novaWaarde, magieKost, AMB, AMBACHT, ambKost, DISTRICTS, GEBIEDEN, START_OPEN, B, FASE_NAAM, U, ROMEIN, ACH, STAR };
 })();

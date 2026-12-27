@@ -44,9 +44,12 @@ function navSel() { const n = ladeOpen ? NAV[tab] : 'dorp'; $$('#tabs button').f
 
 // ---------- state ----------
 let minOud = {}, minToast = {};
-let flits = null, faseMoment = null, testUit = '', testBezig = false, S, tab = 'dorp', sel = 'Takelom', modus = 1, sig = '', melding = [];
+let flits = null, faseMoment = null, testUit = '', testBezig = false, S, tab = 'dorp', sel = 'Takelom', modus = 1, sig = '', kopieGemaakt = false;
 function laad() {
-  try { const x = JSON.parse(localStorage.getItem(SLEUTEL)); if (x && x.v === 1) return herstel(x); } catch (e) {}
+  let ruw = null;
+  try { ruw = localStorage.getItem(SLEUTEL); const x = JSON.parse(ruw); if (x && x.v === 1) return herstel(x); } catch (e) {}
+  // Onleesbare spelstand: eerst een kopie bewaren, want het nieuwe spel overschrijft hem bij de eerste keer opslaan.
+  if (ruw) try { localStorage.setItem(SLEUTEL + '-kopie', ruw); kopieGemaakt = true; } catch (e) {}
   return E.nieuw();
 }
 function herstel(x) {
@@ -270,8 +273,6 @@ function paneelDorp() {
   return h;
 }
 
-const CAT_UITLEG = { A: 'Meer productie van één grondstof of één district.', B: 'Goedkoper bouwen, meer opslag of minder voedselverbruik.',
-  C: 'Dingen die het dorp vanzelf gaat doen, ook als jij niet kijkt.', G: 'Meer opbrengst en een langere limiet terwijl je weg bent.', F: 'Meer uit elke tik op Verzamelen. Vooral sterk aan het begin en voor wie actief speelt.', D: 'Magie uit Voelari: versterkt alles tegelijk.', E: 'Meer bewoners en sterkere samenwerking tussen districten.' };
 // Wat verandert er als je deze upgrade koopt? Rekent het verschil echt uit.
 function effectNu(u) {
   const m0 = E.mods(S), R0 = E.rates(S, m0), cap0 = Object.fromEntries(E.RK.map(k => [k, E.cap(S, k)])), bed0 = E.bedden(S);
@@ -310,15 +311,6 @@ function eisVoortgang(e) {
   if (e?.lom) r.push([`${e.lom} Lomari ontmoet`, Object.keys(S.lom).length, e.lom]);
   if (e?.u) for (const id of e.u) r.push([`eerst: ${D.U.find(x => x.id === id).naam}`, S.up[id] ? 1 : 0, 1]);
   return r.map(([t, nu, nodig]) => `<li class="${nu >= nodig ? 'ok' : ''}">${nu >= nodig ? '✓' : '○'} ${t}${nodig > 1 && nu < nodig ? ` · nu ${fmt(nu)}` : ''}</li>`).join('');
-}
-const CATICO = { A: '⚒', B: '⚖', C: '⚙', G: '☾', F: '✋', D: '✦', E: '❦' };
-function upIco(u) { const r = (u.fx || []).find(f => f.res)?.res; return `<span class="upi">${r && RES[r] ? ico(r) : `<b>${CATICO[u.cat] || '✦'}</b>`}</span>`; }
-function upgradeKaart(u) {
-  const ok = E.eisOk(S, u.eis), c = E.upKost(S, u), nu = ok ? effectNu(u) : [];
-  return `<div class="up${ok ? '' : ' slot'}">${upIco(u)}<div><h3>${u.naam}</h3><p class="wat">${u.tekst}</p>
-    ${ok ? (nu.length ? `<p class="nu">Nu: ${nu.join('; ')}</p>` : '') + `<p class="kost">${kost(c)}</p>`
-         : `<ul class="eisl">${eisVoortgang(u.eis)}</ul>`}</div>
-    ${ok ? `<button class="knop" data-up="${u.id}">Koop</button>` : ''}</div>`;
 }
 // Upgradescherm naar het ontwerp van Jesse (4 dec 2026): negen categorieën als iconenrij, kaarten met drie statussen.
 // De indeling van de spelcategorieën over de negen tabbladen is een voorstel (OPEN), de upgrades zelf zijn ongewijzigd.
@@ -859,13 +851,6 @@ function toast(t) {
 
 function kort(s) { s = Math.ceil(s); const d = Math.floor(s / 86400), u = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
   return d ? `${d}d ${u}u` : u ? `${u}u ${m}m` : m ? `${m}m` : `${s}s`; }
-function volTekst(nu, c, net) {
-  const smal = innerWidth < 600;
-  if (nu >= c * .999) return 'vol';
-  if (net > 1e-9) return (smal ? 'vol ' : 'vol over ') + kort((c - nu) / net);
-  if (net < -1e-9) return (smal ? 'op ' : 'op over ') + kort(nu / -net);
-  return '';
-}
 // ---------- grondstof-uitleg ----------
 const HERKOMST = { nevelparel: 'Valunari', kroonhars: 'Kroveli', wortelgloed: 'Lomaruun', hout: 'Takelom', bladeren: 'Lomavii', lianen: 'Lomavii', voedsel: 'Moloro', steen: 'Dorukha', kristal: 'Dorukha', gereedschap: 'Frikto', energie: 'Voelari', instrument: 'Voelari', remedie: 'Moloro', plank: 'Takelom', onderdeel: 'Frikto', gepolijst: 'Dorukha', mechanisme: 'Frikto' };
 const WAARVOOR = { nevelparel: 'sleutelknopen in de upgradebomen (5 per knoop), upgrades naar fase 6 tot 8, Nevelzicht (een upgrade direct afmaken), het Nevelbad (een Band erbij) en het Bronwerk', kroonhars: 'upgrades naar fase 5, 7 en 8, de Harszegel (een rune 1,5× sterker en blijvend) en het Bronwerk',
@@ -1250,6 +1235,7 @@ setInterval(() => {
 addEventListener('pagehide', bewaar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { verborgen = true; bewaar(); } else { verborgen = false; const weg = (Date.now() - S.t) / 1000; if (weg > 60) { const o = E.offline(S, weg); toast(`Terug na ${duur(o.sec)}: het dorp heeft ${duur(o.eff)} doorgewerkt`); } vorige = performance.now(); } });
 render(); maten();
+if (kopieGemaakt) dialoog('Spelstand niet te lezen', '<p>Er is een nieuw spel gestart. Van je oude spelstand is een kopie bewaard op dit apparaat.</p>');
 function muziekInstel() { window.MUZIEK?.instel(S.instel.muziek ?? true, S.instel.volume ?? 0.5); }
 muziekInstel(); geluidInstel(); doelen();
 if (!S.instel.gidsUit && GIDS.some(g => !g.klaar())) lade(true);
